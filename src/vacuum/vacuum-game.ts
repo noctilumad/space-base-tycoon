@@ -71,6 +71,8 @@ export class VacuumGame {
   onDeploy: () => void = () => {}
   /** Height in px of the HUD across the top of the screen; the level fits below it. */
   hudHeight = 0
+  /** The camera zoom that fits the level to the screen; pinch and wheel zoom around it. */
+  fitZoom = 1
   private stars = new Graphics()
   private screen: Size
 
@@ -170,7 +172,7 @@ export class VacuumGame {
     this.view.addChildAt(this.stars, 0)
     // Fit the level into the space between the HUD and the dock.
     const dockHeight = this.dock.element.offsetHeight
-    fitCameraToFloor(this.camera, this.floor, {
+    this.fitZoom = fitCameraToFloor(this.camera, this.floor, {
       width,
       height: height - dockHeight - this.hudHeight,
     })
