@@ -1,16 +1,17 @@
 /**
  * Small one-shot particle effects in world space: a dust puff when a robot
- * vacuums or lifts something, a splash when it mops, and a sparkle when a
- * tile turns shiny. Each particle drifts, fades out and is removed.
+ * vacuums, a splash when it mops, a sparkle when a tile turns shiny, and an
+ * obstacle floating away when a robot lifts it. Each particle drifts, fades
+ * out and is removed.
  */
-import { Container, Graphics } from "pixi.js"
+import { Container, Graphics, type Sprite } from "pixi.js"
 import type { Point } from "../../iso"
 import { makeArtSprite } from "../art/load-art"
 
 type Particle = {
   view: Container
   velocity: Point
-  /** Downward pull in world px/s² (0 for floaty particles). */
+  /** Downward pull in world px/s² (0 for floaty particles, negative for lifted ones). */
   gravity: number
   /** How long it lives, in seconds. */
   life: number
@@ -22,6 +23,23 @@ type Particle = {
 const DUST_GRAY = 0xc9d1d6
 const GOO_GREEN = 0x9bd34a
 const GOO_OUTLINE = 0x4f7a1f
+const BEAM_COLOR = 0xbff3ec
+/** How far a tractor beam reaches up from a lifted obstacle, in world px. */
+const BEAM_HEIGHT = 240
+/** Upward pull on a lifted obstacle, in world px/s² (negative: it speeds up as it rises). */
+const LIFT_PULL = -360
+/** Seconds a lifted obstacle takes to rise out of sight. */
+const LIFT_SECONDS = 1
+
+/** A Grav-Lift tractor beam around an obstacle `width` px wide: a glow at its base and a column of light up to orbit. */
+function makeTractorBeam(width: number): Graphics {
+  const half = width / 2
+  return new Graphics()
+    .ellipse(0, 0, half, half / 2)
+    .fill({ color: BEAM_COLOR, alpha: 0.5 })
+    .poly([-half, 0, half, 0, half / 3, -BEAM_HEIGHT, -half / 3, -BEAM_HEIGHT])
+    .fill({ color: BEAM_COLOR, alpha: 0.35 })
+}
 
 export class Effects {
   /** Add this to the world, in front of the floor. */
@@ -56,6 +74,20 @@ export class Effects {
     this.add(makeArtSprite("sparkle", "1"), at, { x: 0, y: -10 }, 0, 0.7, 1)
   }
 
+  /**
+   * Floats a carried-away obstacle's sprite up toward the sky, shrinking and
+   * fading, then destroys it. `hasBeam` wraps it in a tractor-beam glow (the
+   * Grav-Lift). The sprite keeps its world position.
+   */
+  lift(sprite: Sprite, hasBeam: boolean): void {
+    const lifted = new Container()
+    if (hasBeam) lifted.addChild(makeTractorBeam(sprite.width))
+    const at = { x: sprite.x, y: sprite.y }
+    sprite.position.set(0, 0)
+    lifted.addChild(sprite)
+    this.add(lifted, at, { x: 0, y: -40 }, LIFT_PULL, LIFT_SECONDS, -0.3)
+  }
+
   update(dtSeconds: number): void {
     for (const particle of this.particles) {
       const { view, velocity } = particle
@@ -65,7 +97,7 @@ export class Effects {
       view.y += velocity.y * dtSeconds
       view.scale.set(view.scale.x + particle.growth * dtSeconds)
       view.alpha = Math.max(0, 1 - particle.age / particle.life)
-      if (particle.age >= particle.life) view.destroy()
+      if (particle.age >= particle.life) view.destroy({ children: true })
     }
     this.particles = this.particles.filter(
       (particle) => !particle.view.destroyed,

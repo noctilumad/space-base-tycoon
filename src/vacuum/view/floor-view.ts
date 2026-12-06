@@ -20,7 +20,7 @@ export class FloorView {
   readonly objects = new Container({ sortableChildren: true })
   /** One container per tile, indexed `[y][x]`, holding its floor sprite and mess decal. */
   private readonly tiles: Container[][]
-  private readonly obstacleSprites = new Map<Obstacle, Sprite | null>()
+  private readonly obstacleSprites = new Map<Obstacle, Sprite>()
 
   constructor(private readonly floor: FloorMap) {
     this.tiles = floor.tiles.map((row, y) =>
@@ -38,13 +38,17 @@ export class FloorView {
     for (let y = 0; y < this.floor.height; y++) {
       for (let x = 0; x < this.floor.width; x++) this.drawTile({ x, y })
     }
-    this.syncObstacles()
+    for (const sprite of this.syncObstacles()) sprite.destroy()
   }
 
-  /** Redraws one tile after its mess changed, and drops sprites of obstacles that were removed. */
-  refreshTile(p: Point): void {
+  /**
+   * Redraws one tile after its mess changed. Returns the sprites of obstacles
+   * that were carried away since the last redraw, taken off the map but not
+   * destroyed, so the caller can animate them away (and destroy them after).
+   */
+  refreshTile(p: Point): Sprite[] {
     this.drawTile(p)
-    this.syncObstacles()
+    return this.syncObstacles()
   }
 
   private drawTile(p: Point): void {
@@ -58,21 +62,28 @@ export class FloorView {
     if (messSprite) tileView.addChild(messSprite)
   }
 
-  private syncObstacles(): void {
+  /** Adds sprites for new obstacles; takes the ones of removed obstacles off the map and returns them. */
+  private syncObstacles(): Sprite[] {
+    const removed: Sprite[] = []
     for (const [obstacle, sprite] of this.obstacleSprites) {
       if (this.floor.obstacles.includes(obstacle)) continue
-      sprite?.destroy()
+      sprite.removeFromParent()
+      removed.push(sprite)
       this.obstacleSprites.delete(obstacle)
     }
     for (const obstacle of this.floor.obstacles) {
       if (this.obstacleSprites.has(obstacle)) continue
       const sprite = makeObstacleSprite(obstacle)
-      if (sprite) this.placeObstacle(sprite, obstacle.tiles)
+      this.placeObstacle(sprite, obstacle.tiles)
       this.obstacleSprites.set(obstacle, sprite)
     }
+    return removed
   }
 
-  /** Stands an obstacle at the center of its footprint, in front of every tile it covers. */
+  /**
+   * Stands an obstacle at the center of its footprint (for the 2×2 buggy, the
+   * corner its four tiles share), in front of every tile it covers.
+   */
   private placeObstacle(sprite: Sprite, tiles: Point[]): void {
     // Footprints are rectangles listed row by row: the first tile is the
     // back corner, the last one the front corner.
