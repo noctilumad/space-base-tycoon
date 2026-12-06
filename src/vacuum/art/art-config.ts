@@ -21,4 +21,8 @@ export const ART_CONFIG: ArtChoices = {
   claw: "arcade-claw",
   gravLift: "saucer",
   polisher: "floor-buffer",
+  cereal: "alien-loops",
+  milk: "cream",
+  grit: "gravel",
+  buggy: "lunar-rover",
 }

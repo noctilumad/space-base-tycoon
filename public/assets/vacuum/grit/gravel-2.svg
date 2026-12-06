@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32" viewBox="0 0 64 32">
+  <!-- a thick bed of gravel -->
+  <defs>
+  <path id="pebble" d="M-3,1 L-2.6,-1.4 L0.4,-2.4 L3,-0.6 L2.2,1.6 Z" stroke="#3e342c" stroke-width="1" stroke-linejoin="round"/>
+  <path id="stone" d="M-2.2,0.8 Q-2.6,-1.6 0,-1.8 Q2.6,-1.6 2.2,0.8 Q0,1.8 -2.2,0.8 Z" stroke="#3e342c" stroke-width="1"/>
+  </defs>
+  <use href="#pebble" x="24" y="12" fill="#9a8f84"/> <use href="#stone" x="35" y="10" fill="#c2b8aa"/> <use href="#pebble" x="42" y="16" fill="#6e6359"/>
+  <use href="#stone" x="19" y="18" fill="#9a8f84"/> <use href="#pebble" x="31" y="20" fill="#c2b8aa"/> <use href="#stone" x="38" y="23" fill="#9a8f84"/>
+  <use href="#stone" x="27" y="15" fill="#6e6359"/> <use href="#pebble" x="47" y="18" fill="#9a8f84"/> <use href="#stone" x="45" y="12" fill="#c2b8aa"/>
+  <use href="#pebble" x="25" y="23" fill="#6e6359"/> <use href="#stone" x="33" y="26" fill="#c2b8aa"/> <use href="#pebble" x="14" y="15" fill="#c2b8aa"/>
+  <use href="#stone" x="51" y="15" fill="#6e6359"/>
+  <path d="M30,10 h1 M44,21 h1 M21,22 h1 M40,7 h1 M17,20 h1" stroke="#3e342c" stroke-width="1" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32" viewBox="0 0 64 32">
+  <!-- a small puddle of milk -->
+  <path d="M19,16 Q20,12 28,12 Q34,9 41,12 Q47,13 46,17 Q44,21 35,21 Q28,23 23,20 Q17,19 19,16 Z" fill="#fbf6ea" stroke="#a8977a" stroke-width="1"/>
+  <path d="M24,15 q5,-2 9,-1" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+</svg>
