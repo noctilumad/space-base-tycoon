@@ -1,7 +1,9 @@
 import { Assets, Sprite, Texture } from "pixi.js"
+import { ResourceType } from "../resources"
 
 export type TerrainType = "regolith" | "rocky" | "crater" | "ice"
-export type BuildingType = "habitat" | "radar"
+export type BuildingType =
+  "habitat" | "radar" | "rocketPad" | "fuelTank" | "refinery"
 
 /**
  * URL of a file in public/assets. Goes through Vite's base URL so builds
@@ -44,7 +46,32 @@ const TERRAIN_VARIANTS: Record<Exclude<IceVariant, "ice">, SpriteDef> = {
 const BUILDINGS: Record<BuildingType, SpriteDef> = {
   habitat: { src: asset("tiles/habitat.svg"), anchor: { x: 0.5, y: 56 / 72 } },
   radar: { src: asset("tiles/radar.svg"), anchor: { x: 0.5, y: 88 / 120 } },
+  rocketPad: {
+    src: asset("tiles/rocket-pad.svg"),
+    anchor: { x: 0.5, y: 152 / 200 },
+  },
+  refinery: {
+    src: asset("tiles/refinery.svg"),
+    anchor: { x: 0.5, y: 88 / 120 },
+  },
+  fuelTank: {
+    src: asset("tiles/fuel-tank.svg"),
+    anchor: { x: 0.5, y: 56 / 72 },
+  },
 }
+
+// Deposit decals scattered over tiles that hold resources, anchored at
+// the center.
+const DEPOSITS = {
+  ironOre: {
+    src: asset("tiles/deposits/iron-ore.svg"),
+    anchor: { x: 0.5, y: 0.5 },
+  },
+  waterIce: {
+    src: asset("tiles/deposits/water-ice.svg"),
+    anchor: { x: 0.5, y: 0.5 },
+  },
+} satisfies Record<ResourceType, SpriteDef>
 
 const UNITS = {
   robot: { src: asset("sprites/robot.svg"), anchor: { x: 0.5, y: 36 / 40 } },
@@ -62,17 +89,20 @@ export type UnitType = keyof typeof UNITS
 
 // UI icons are anchored at the center.
 const ICONS = {
+  build: { src: asset("ui/build.svg"), anchor: { x: 0.5, y: 0.5 } },
   terraform: { src: asset("ui/terraform.svg"), anchor: { x: 0.5, y: 0.5 } },
+  destroy: { src: asset("ui/destroy.svg"), anchor: { x: 0.5, y: 0.5 } },
 } satisfies Record<string, SpriteDef>
 
 export type IconType = keyof typeof ICONS
 export type AssetName =
-  TerrainType | IceVariant | BuildingType | UnitType | IconType
+  TerrainType | IceVariant | BuildingType | ResourceType | UnitType | IconType
 
 const ALL: Record<string, SpriteDef> = {
   ...TERRAIN,
   ...TERRAIN_VARIANTS,
   ...BUILDINGS,
+  ...DEPOSITS,
   ...UNITS,
   ...ICONS,
 }

@@ -1,7 +1,7 @@
 import { Container, Graphics, Sprite, Texture } from "pixi.js"
 import { ICE_VARIANTS, TerrainType } from "./assets"
-import { Point, TILE_HEIGHT, TILE_WIDTH, tileToWorld } from "./iso"
-import { TileMap } from "./map"
+import { Point, TILE_HEIGHT, TILE_WIDTH, tileToWorld } from "../iso"
+import { TileMap } from "../map"
 
 /**
  * Short ambient animations that play on random ground tiles: ice cracks

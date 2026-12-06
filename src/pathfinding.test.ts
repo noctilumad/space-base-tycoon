@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { Point } from "./iso"
 import { TileMap } from "./map"
-import { findPath } from "./pathfinding"
+import { findPath, findPathToAny } from "./pathfinding"
 
 /** Build a map from rows of text: '#' is a building, anything else open. */
 function mapFrom(rows: string[]): TileMap {
@@ -124,5 +124,26 @@ describe("findPath", () => {
       "...",
     ])
     expect(findPath(map, { x: 0, y: 0 }, { x: 2, y: 2 })).toBeNull()
+  })
+})
+
+describe("findPathToAny", () => {
+  it("takes the shortest path to the nearest reachable goal", () => {
+    const map = mapFrom(["....#", "....#", "....."])
+    const goals = [
+      { x: 4, y: 0 }, // blocked
+      { x: 4, y: 2 },
+      { x: 1, y: 0 },
+    ]
+    expect(findPathToAny(map, { x: 0, y: 0 }, goals)).toEqual([
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+    ])
+  })
+
+  it("returns null when no goal is reachable", () => {
+    const map = mapFrom(["..#.", "..#.", "..#."])
+    expect(findPathToAny(map, { x: 0, y: 0 }, [{ x: 3, y: 1 }])).toBeNull()
+    expect(findPathToAny(map, { x: 0, y: 0 }, [])).toBeNull()
   })
 })

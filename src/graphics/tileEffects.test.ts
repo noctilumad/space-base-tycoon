@@ -1,9 +1,9 @@
 import { Sprite, Texture } from "pixi.js"
 import { describe, expect, it } from "vitest"
 import { ICE_VARIANTS, TerrainType } from "./assets"
-import { buildGround } from "./game"
-import { tileToWorld } from "./iso"
-import { TileMap } from "./map"
+import { buildGround } from "./sceneBuilders"
+import { tileToWorld } from "../iso"
+import { TileMap } from "../map"
 import {
   diamondToLocal,
   dust,

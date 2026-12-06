@@ -18,10 +18,17 @@ describe("assets", () => {
       "ice4",
       "habitat",
       "radar",
+      "rocketPad",
+      "refinery",
+      "fuelTank",
+      "ironOre",
+      "waterIce",
       "robot",
       "robotBlue",
       "spaceman",
+      "build",
       "terraform",
+      "destroy",
     ])
   })
 

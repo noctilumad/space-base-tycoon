@@ -1,9 +1,16 @@
 import { Sprite } from "pixi.js"
-import { AssetName, makeSprite } from "./assets"
-import { gridToZIndex, gridToTile, gridToWorld, Point, tileCenter } from "./iso"
+import { AssetName, makeSprite } from "../graphics/assets"
+import {
+  gridToZIndex,
+  gridToTile,
+  gridToWorld,
+  Point,
+  tileCenter,
+} from "../iso"
+import { Entity } from "./entity"
 
 /** A unit that walks tile paths, facing the way it moves on screen. */
-export class Walker {
+export class Walker implements Entity {
   readonly sprite: Sprite
   /** Logical position in continuous grid space. */
   readonly pos: Point

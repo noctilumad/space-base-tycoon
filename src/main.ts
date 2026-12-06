@@ -1,15 +1,15 @@
 // Entry point: only wires the Pixi Application to the Game. Keep logic in
 // game.ts so it stays testable.
 import { Application } from "pixi.js"
-import { loadAssets } from "./assets"
+import { loadAssets } from "./graphics/assets"
 import { BACKGROUND_COLOR } from "./constants/color"
 import { Game } from "./game"
 import { mountAudioPanel } from "./ui/audioPanel"
 
-const MAP_SIZE = 64
-const MAP_SEED = 1337
+;
+import { MAP_SEED, MAP_SIZE } from "./constants/game"
 
-;(async () => {
+(async () => {
   const app = new Application()
   await app.init({
     background: BACKGROUND_COLOR,
@@ -28,7 +28,7 @@ const MAP_SEED = 1337
   app.stage.addChild(game.camera.world, game.dashboard.view)
   app.renderer.on("resize", (width, height) => game.resize(width, height))
   app.stage.hitArea = app.screen
-  game.bindInput(app.stage, app.canvas)
+  game.input.bind(app.stage, app.canvas)
   mountAudioPanel(document.body, game.sound.settings)
 
   app.ticker.add((time) => game.update(time.deltaMS / 1_000))

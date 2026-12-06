@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { TileMap } from "./map"
+import { TileMap } from "../map"
 import { ROAM_RADIUS, ROAM_SECONDS, Spaceman } from "./spaceman"
 
 /** Deterministic stand-in for Math.random cycling through values. */
@@ -41,14 +41,14 @@ describe("Spaceman", () => {
   })
 
   it("pauses between wander legs", () => {
-    // Roam jitter 0.5; leg 1: idle 0.5 → 1.5s, target 0.9/0.9; leg 2: 0.1/0.1.
+    // Roam jitter 0.5; leg 1: idle 0.5 → 5s, target 0.9/0.9; leg 2: 0.1/0.1.
     const { map, spaceman } = setup(cycle(0.5, 0.5, 0.9, 0.9, 0.5, 0.1, 0.1))
     spaceman.think(map, 0.01)
     for (let i = 0; i < 1000 && spaceman.isMoving; i++)
       spaceman.think(map, 0.05)
     const { x, y } = spaceman.pos
     expect(spaceman.isMoving).toBe(false)
-    spaceman.think(map, 1)
+    spaceman.think(map, 4.5)
     expect(spaceman.pos).toEqual({ x, y })
     expect(spaceman.isMoving).toBe(false)
     spaceman.think(map, 0.6)

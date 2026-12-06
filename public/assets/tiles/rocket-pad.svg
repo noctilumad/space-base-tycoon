@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="200" viewBox="0 0 192 200">
+  <!-- 3x3 footprint: diamond (96,104) (192,152) (96,200) (0,152), center (96,152) -->
+  <ellipse cx="100" cy="156" rx="94" ry="42" fill="#000" opacity="0.25"/>
+  <!-- concrete pad sides -->
+  <polygon points="2,149 96,196 96,200 2,153" fill="#8a929d"/>
+  <polygon points="96,196 190,149 190,153 96,200" fill="#6b737d"/>
+  <!-- pad top -->
+  <polygon points="96,102 190,149 96,196 2,149" fill="#b9c0c9"/>
+  <polygon points="96,102 190,149 96,196 2,149" fill="none" stroke="#8a929d" stroke-width="0.8"/>
+  <!-- hazard marking -->
+  <polygon points="96,112 170,149 96,186 22,149" fill="none" stroke="#e07a2e" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <!-- flame trench: where the rocket will stand -->
+  <ellipse cx="96" cy="150" rx="30" ry="15" fill="#e07a2e"/>
+  <ellipse cx="96" cy="150" rx="27" ry="13.5" fill="#4a525c"/>
+  <ellipse cx="96" cy="151" rx="20" ry="10" fill="#2e333a"/>
+  <line x1="76" y1="151" x2="116" y2="151" stroke="#5a626c" stroke-width="1"/>
+  <line x1="96" y1="141" x2="96" y2="161" stroke="#5a626c" stroke-width="1"/>
+  <!-- lightning mast, back-left -->
+  <line x1="56" y1="130" x2="56" y2="52" stroke="#6b737d" stroke-width="2"/>
+  <circle cx="56" cy="51" r="1.8" fill="#5c2626"/>
+  <!-- gantry base plate -->
+  <polygon points="134,116 152,125 134,134 116,125" fill="#a5adb8"/>
+  <polygon points="134,116 152,125 134,134 116,125" fill="none" stroke="#6b737d" stroke-width="0.8"/>
+  <!-- gantry tower -->
+  <line x1="124" y1="126" x2="126" y2="16" stroke="#6b737d" stroke-width="2.5"/>
+  <line x1="144" y1="126" x2="142" y2="16" stroke="#4a525c" stroke-width="2.5"/>
+  <line x1="134" y1="132" x2="134" y2="16" stroke="#5a626c" stroke-width="2"/>
+  <g stroke="#6b737d" stroke-width="1">
+    <line x1="124" y1="110" x2="144" y2="110"/>
+    <line x1="124" y1="90" x2="144" y2="90"/>
+    <line x1="125" y1="70" x2="143" y2="70"/>
+    <line x1="125" y1="50" x2="143" y2="50"/>
+    <line x1="126" y1="30" x2="142" y2="30"/>
+    <line x1="124" y1="110" x2="144" y2="90"/>
+    <line x1="144" y1="110" x2="124" y2="90"/>
+    <line x1="124" y1="90" x2="143" y2="70"/>
+    <line x1="144" y1="90" x2="125" y2="70"/>
+    <line x1="125" y1="70" x2="143" y2="50"/>
+    <line x1="143" y1="70" x2="125" y2="50"/>
+    <line x1="125" y1="50" x2="142" y2="30"/>
+    <line x1="143" y1="50" x2="126" y2="30"/>
+  </g>
+  <!-- service arms reaching over the trench -->
+  <polygon points="124,58 100,70 100,74 124,62" fill="#d9dde3"/>
+  <polygon points="124,62 100,74 100,76 124,64" fill="#a5adb8"/>
+  <polygon points="124,94 104,104 104,107 124,97" fill="#d9dde3"/>
+  <polygon points="124,97 104,107 104,109 124,99" fill="#a5adb8"/>
+  <!-- tower cap -->
+  <polygon points="124,12 134,17 134,22 124,17" fill="#d9dde3"/>
+  <polygon points="134,17 144,12 144,17 134,22" fill="#a5adb8"/>
+  <polygon points="134,7 144,12 134,17 124,12" fill="#eef1f4"/>
+  <line x1="134" y1="7" x2="134" y2="1" stroke="#6b737d" stroke-width="1"/>
+  <circle cx="134" cy="1.5" r="1.5" fill="#5c2626"/>
+  <!-- fuel line from the front-right corner to the trench -->
+  <polyline points="172,152 150,163 122,149" fill="none" stroke="#b35d1f" stroke-width="2"/>
+  <!-- blast walls, front corners -->
+  <polygon points="40,168 58,177 58,183 40,174" fill="#d9dde3"/>
+  <polygon points="58,177 62,175 62,181 58,183" fill="#a5adb8"/>
+  <polygon points="40,168 44,166 62,175 58,177" fill="#eef1f4"/>
+  <polygon points="134,177 152,168 152,174 134,183" fill="#a5adb8"/>
+  <polygon points="130,175 134,177 134,183 130,181" fill="#d9dde3"/>
+  <polygon points="130,175 148,166 152,168 134,177" fill="#eef1f4"/>
+</svg>

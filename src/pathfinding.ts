@@ -92,3 +92,17 @@ export function findPath(
 
   return null
 }
+
+/** The shortest path to whichever goal is nearest, or null if none is reachable. */
+export function findPathToAny(
+  map: TileMap,
+  start: Point,
+  goals: readonly Point[],
+): Point[] | null {
+  let best: Point[] | null = null
+  for (const goal of goals) {
+    const path = findPath(map, start, goal)
+    if (path && (!best || path.length < best.length)) best = path
+  }
+  return best
+}

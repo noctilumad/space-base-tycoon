@@ -6,6 +6,13 @@ export const HOVER_COLOR = 0xffffff
 export const BLOCKED_COLOR = 0xff5a4d
 export const GOAL_COLOR = 0x5df07a
 
+// Construction overlays: tints for structures not yet complete.
+export const PLANNED_COLOR = 0x9a9a9a
+export const CONSTRUCTION_COLOR = 0xffd84a
+/** Backing and border of construction progress bars. */
+export const PROGRESS_BACK_COLOR = 0x2a1a22
+export const PROGRESS_BORDER_COLOR = 0x0d0709
+
 // Build menu overlay.
 export const UI_PANEL_COLOR = 0x2a1a22
 export const UI_BORDER_COLOR = 0x5c3a48

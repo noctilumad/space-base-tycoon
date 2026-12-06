@@ -1,6 +1,7 @@
-import { Point } from "./iso"
-import { Building, footprintCenter, TileMap } from "./map"
-import { findPath } from "./pathfinding"
+import { Point } from "../iso"
+import { TileMap } from "../map"
+import { findPath, findPathToAny } from "../pathfinding"
+import { Radar } from "./placeables/radar"
 import { Walker } from "./walker"
 
 /** Movement speed in tiles per second; a leisurely moonwalk. */
@@ -14,7 +15,7 @@ export const ROAM_RADIUS = 5
 /** Attempts at picking a reachable wander target before idling again. */
 const WANDER_TRIES = 8
 /** Pause between wander legs, in seconds: MIN + random × RANGE. */
-const IDLE_MIN = 0.5
+const IDLE_MIN = 4
 const IDLE_RANGE = 2
 
 export type SpacemanState = "roaming" | "returning" | "home"
@@ -30,7 +31,7 @@ export class Spaceman extends Walker {
   private idleLeft = 0
 
   constructor(
-    readonly station: Building,
+    readonly station: Radar,
     door: Point,
     private readonly random: () => number,
   ) {
@@ -57,8 +58,7 @@ export class Spaceman extends Walker {
 
   private wander(map: TileMap): void {
     this.idleLeft = IDLE_MIN + this.random() * IDLE_RANGE
-    const { type, x, y } = this.station
-    const c = footprintCenter(type, x, y)
+    const c = this.station.center
     for (let i = 0; i < WANDER_TRIES; i++) {
       const target = {
         x: Math.floor(c.x + (this.random() * 2 - 1) * ROAM_RADIUS),
@@ -75,11 +75,7 @@ export class Spaceman extends Walker {
   private goHome(map: TileMap): void {
     this.state = "returning"
     // Shortest route to any door; with no way back, just head inside.
-    let best: Point[] | null = null
-    for (const door of map.doorsOf(this.station)) {
-      const path = findPath(map, this.pathStart, door)
-      if (path && (!best || path.length < best.length)) best = path
-    }
+    const best = findPathToAny(map, this.pathStart, map.doorsOf(this.station))
     if (best) this.setPath(best)
     else this.state = "home"
   }

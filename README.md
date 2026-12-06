@@ -1,9 +1,48 @@
 # Space Base Tycoon
 
 A 2.5D pixel-art city builder on an alien planet, built with Bun, Vite and
-PixiJS.
+PixiJS. There are a few goals with this project, in no particular order:
+
+- create a starter repo for game development
+- explore game development algorithms
+- add a casual, built-out project to my portfolio
+- explore AI
+- explore game design ideas
+
+## The game
+
+This project is in the exploratory phase. See https://thelinguist.github.io/space-base-tycoon/ for a live demo.
 
 ## Development
+
+### Tech Overview
+
+#### Typescript
+
+A very common language that is easy to onboard. It uses type checking during compile time
+
+#### Bun.js
+
+Bun.js is the Typescript runtime for building the game. It's a newer alternative with good support. It should also be
+fully compatible with node.js and npm.
+
+#### pixi.js
+
+This is a powerful graphics drawing library, so we can remain focused on animations and gameplay
+
+#### Vite
+
+This tool compiles code for use in the browser.
+
+#### Vitest
+
+vitest executes test code and makes it easy to view/run all in one place
+
+#### Github actions
+
+Part of this project's goal is to create a starter repo for game development. The github actions are scripts executed in github for automating high quality code checks and deployment
+
+### Get Started
 
 ```sh
 bun install
@@ -14,18 +53,18 @@ bun run format      # or format:check
 bun run build       # lint + typecheck + production build into dist/
 ```
 
-## CI
+## CI (Github workflow)
 
 GitHub Actions runs lint, Prettier, tests with coverage, and the build on
 every pull request and every push to `main` (`.github/workflows/ci.yml`).
 
-## Releasing
+## Instructions for Releasing
 
-Releases are cut by hand from GitHub; you don't create the tag yourself.
+Releases are kicked off manually from GitHub; you don't create the tag yourself. Don't forget the one time setup below.
 
-1. Make sure `main` has everything you want to ship and CI is green.
+1. Make sure `main` has everything you want to ship and CI workflow is green.
 2. Go to **Actions → Release → Run workflow**, keep the branch on `main`,
-   and enter the version, e.g. `1.2.3`.
+   and enter the version, e.g. `1.2.3`. Follow the "semantic versioning" schema for version names.
 
 `.github/workflows/release.yml` then:
 

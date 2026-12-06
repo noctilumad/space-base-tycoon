@@ -1,4 +1,4 @@
-import { TerrainType } from "../assets"
+import { TerrainType } from "../graphics/assets"
 import { Game } from "../game"
 import { TileMap } from "../map"
 

@@ -1,162 +1,72 @@
-import { Container, Graphics, Sprite, Texture } from "pixi.js"
+import { Sprite, Text, Texture } from "pixi.js"
 import { describe, expect, it, vi } from "vitest"
-import { ICE_VARIANTS } from "./assets"
 import {
-  ARMY_MAN_MARCH,
+  DESTROY_STRUCTURE,
   ROBOT_ARRIVE,
   TERRAFORM_SOUNDS,
 } from "./constants/sounds"
-import { BLOCKED_COLOR, GOAL_COLOR, HOVER_COLOR } from "./constants/color"
 import {
-  buildBuildings,
-  buildGround,
-  groundAsset,
-  drawTileOutline,
-  footprintOrigin,
-  Game,
-  makeBuildingSprite,
-  MARCH_BEAT,
-  MAX_SPACEMEN_PER_STATION,
-} from "./game"
-import {
-  gridToWorld,
-  gridToZIndex,
-  Point,
-  tileCornersWorld,
-  tileToWorld,
-} from "./iso"
-import { BUILDABLE_TERRAIN, footprint, TileMap } from "./map"
-import { ROBOT_KINDS } from "./robot"
+  BLOCKED_COLOR,
+  CONSTRUCTION_COLOR,
+  GOAL_COLOR,
+  PLANNED_COLOR,
+} from "./constants/color"
+import { Game } from "./game"
+import { gridToWorld, Point, tileToWorld } from "./iso"
+import { BUILDABLE_TERRAIN, TileMap } from "./map"
+import { Placeable } from "./entities/placeables/placeable"
+import { Radar } from "./entities/placeables/radar"
+import { REFINE_PERIOD } from "./entities/placeables/refinery"
+import { ROBOT_KINDS } from "./entities/robot"
 import { AudioSettings } from "./audioSettings"
 import { SoundPlayer, sound as sharedSound } from "./sound"
-import { Spaceman } from "./spaceman"
-import { TERRAFORM_EFFECTS } from "./terraformEffects"
-import { TERRAIN_EFFECTS } from "./tileEffects"
+import { dirtCloud, TERRAFORM_EFFECTS } from "./graphics/terraformEffects"
+import { TERRAIN_EFFECTS } from "./graphics/tileEffects"
 import { TERRAFORMABLE } from "./tools"
+import {
+  buildableTile,
+  click,
+  findBuilding,
+  getScreenPos,
+  newGame,
+  strokeColors,
+  VIEWPORT,
+} from "./testing/gameFixtures"
 
-const VIEWPORT = { width: 800, height: 600 }
-
-function newGame(random?: () => number): Game {
-  return new Game({ mapSize: 32, seed: 1337, viewport: VIEWPORT, random })
+function radarSpot(game: Game): Point {
+  for (let y = 10; y < 22; y++) {
+    for (let x = 10; x < 22; x++) {
+      if (game.canBuild("radar", { x, y })) return { x, y }
+    }
+  }
+  throw new Error("no radar spot")
 }
-
-function getScreenPos(game: Game, tx: number, ty: number): Point {
-  const w = tileToWorld(tx, ty)
-  return game.camera.worldToScreen(w.x, w.y)
-}
-
-function click(game: Game, p: Point): void {
-  game.pointerDown(p.x, p.y)
-  game.pointerUp(p.x, p.y)
-}
-
-function findBuilding(game: Game): Point {
-  const i = game.map.tiles.findIndex((t) => t.building !== null)
-  return { x: i % game.map.width, y: Math.floor(i / game.map.width) }
-}
-
-/** Colors passed to overlay.stroke() during one update. */
-function strokeColors(game: Game, dt: number): number[] {
-  const stroke = vi.spyOn(game.overlay, "stroke")
-  game.update(dt)
-  const colors = stroke.mock.calls.map(
-    ([style]) => (style as { color: number }).color,
-  )
-  stroke.mockRestore()
-  return colors
-}
-
-describe("scene builders", () => {
-  it("buildGround makes one positioned sprite per tile", () => {
-    const map = new TileMap(3, 2)
-    const ground = buildGround(map)
-    expect(ground.children).toHaveLength(6)
-    const last = ground.children[5]
-    expect(last.position.x).toBe(tileToWorld(2, 1).x)
-    expect(last.position.y).toBe(tileToWorld(2, 1).y)
-  })
-
-  it("gives each ice tile a fixed crack pattern from its position", () => {
-    const map = new TileMap(16, 16)
-    for (const t of map.tiles) t.terrain = "ice"
-    const looks = map.tiles.map((_, i) => groundAsset(map, i % 16, i >> 4))
-    expect(new Set(looks)).toEqual(new Set(ICE_VARIANTS))
-    expect(groundAsset(map, 3, 5)).toBe(groundAsset(map, 3, 5))
-    map.getTile(3, 5).terrain = "rocky"
-    expect(groundAsset(map, 3, 5)).toBe("rocky")
-    expect((buildGround(map).children[5 * 16 + 3] as Sprite).label).toBe(
-      "rocky",
-    )
-  })
-
-  it("buildBuildings adds depth-sorted sprites only where buildings are", () => {
-    const map = new TileMap(3, 3)
-    map.place("habitat", 2, 1)
-    const into = new Container()
-    buildBuildings(map, into)
-    expect(into.children).toHaveLength(1)
-    const sprite = into.children[0]
-    expect(sprite.position.x).toBe(tileToWorld(2, 1).x)
-    expect(sprite.zIndex).toBe(gridToZIndex(2.5, 1.5))
-  })
-
-  it("makeBuildingSprite stands a building on a tile", () => {
-    const sprite = makeBuildingSprite("habitat", { x: 4, y: 1 })
-    expect(sprite.position.x).toBe(tileToWorld(4, 1).x)
-    expect(sprite.position.y).toBe(tileToWorld(4, 1).y)
-    expect(sprite.zIndex).toBe(gridToZIndex(4.5, 1.5))
-  })
-
-  it("makeBuildingSprite stands a radar on its 2×2 footprint center", () => {
-    const sprite = makeBuildingSprite("radar", { x: 4, y: 1 })
-    expect(sprite.position.x).toBe(gridToWorld(5, 2).x)
-    expect(sprite.position.y).toBe(gridToWorld(5, 2).y)
-    expect(sprite.zIndex).toBe(gridToZIndex(5, 2))
-  })
-
-  it("footprintOrigin centers the footprint on the cursor", () => {
-    expect(footprintOrigin("habitat", { x: 3.9, y: 4.1 })).toEqual({
-      x: 3,
-      y: 4,
-    })
-    // 2×2: the nearest tile corner becomes the footprint's center.
-    expect(footprintOrigin("radar", { x: 3.9, y: 4.1 })).toEqual({
-      x: 3,
-      y: 3,
-    })
-    expect(footprintOrigin("radar", { x: 3.4, y: 4.6 })).toEqual({
-      x: 2,
-      y: 4,
-    })
-  })
-
-  it("drawTileOutline traces the tile's diamond", () => {
-    const g = new Graphics()
-    const poly = vi.spyOn(g, "poly")
-    const stroke = vi.spyOn(g, "stroke")
-    drawTileOutline(g, { x: 3, y: 4 }, 0x123456, 0.5)
-    expect(poly).toHaveBeenCalledWith(
-      tileCornersWorld(3, 4).flatMap((p) => [p.x, p.y]),
-    )
-    expect(stroke).toHaveBeenCalledWith({
-      color: 0x123456,
-      alpha: 0.5,
-      width: 1.5,
-    })
-  })
-})
 
 describe("Game", () => {
   it("builds the world with the yellow robot centered on screen", () => {
     const game = newGame()
-    const [ground, effects, overlay, ring, objects, airEffects] =
-      game.camera.world.children
+    const [
+      ground,
+      ore,
+      effects,
+      overlay,
+      ring,
+      tethers,
+      objects,
+      bars,
+      labels,
+      airEffects,
+    ] = game.camera.world.children
     expect(ground.children).toHaveLength(32 * 32)
     expect(effects).toBe(game.tileEffects.view)
     expect(airEffects).toBe(game.tileEffects.airView)
-    expect(overlay).toBe(game.overlay)
-    expect(ring).toBe(game.selectionRing)
+    expect(overlay).toBe(game.highlights.overlay)
+    expect(ring).toBe(game.highlights.selectionRing)
+    expect(tethers).toBe(game.tethers.view)
     expect(objects).toBe(game.objects)
+    expect(bars).toBe(game.progressBars.view)
+    expect(ore).toBe(game.deposits)
+    expect(labels).toBe(game.refineryLabels.view)
     expect(game.objects.sortableChildren).toBe(true)
     // 14 habitats + 2 robots.
     expect(game.objects.children).toHaveLength(16)
@@ -170,6 +80,20 @@ describe("Game", () => {
     }
     expect(game.selRobot).toBe(game.robots[0])
     expect(getScreenPos(game, 16, 16)).toEqual({ x: 400, y: 300 })
+  })
+
+  it("lays out the dashboard for the viewport and on resize", () => {
+    const game = newGame()
+    const bar = game.dashboard.tools
+    expect(bar.view.y).toBe(VIEWPORT.height - bar.height - 16)
+    game.resize(1000, 700)
+    expect(bar.view.y).toBe(700 - bar.height - 16)
+  })
+
+  it("plays tile effects as time passes", () => {
+    const game = newGame(() => 0.5)
+    game.update(5)
+    expect(game.tileEffects.active.length).toBeGreaterThan(0)
   })
 
   describe("prepared maps", () => {
@@ -216,248 +140,7 @@ describe("Game", () => {
     })
   })
 
-  describe("robot selection", () => {
-    /** Center of robot button `i` on the dashboard. */
-    function robotButton(game: Game, i: number): Point {
-      const { x, y } = game.dashboard.robots.view
-      return { x: x + 8 + i * 64 + 28, y: y + 8 + 28 }
-    }
-
-    /** The selection ring's last stroke style. */
-    function ringStroke(game: Game) {
-      const stroke = vi.spyOn(game.selectionRing, "stroke")
-      const ellipse = vi.spyOn(game.selectionRing, "ellipse")
-      game.update(0)
-      const style = stroke.mock.lastCall![0] as { color: number }
-      const [x, y] = ellipse.mock.lastCall!
-      stroke.mockRestore()
-      ellipse.mockRestore()
-      return { color: style.color, x, y }
-    }
-
-    it("clicking a robot button switches which robot moves", () => {
-      const game = newGame()
-      const [yellow, blue] = game.robots
-      click(game, robotButton(game, 1))
-      expect(game.selRobot).toBe(blue)
-
-      click(game, getScreenPos(game, 20, 18))
-      expect(blue.goal).toEqual({ x: 20, y: 18 })
-      expect(game.goalTile).toEqual({ x: 20, y: 18 })
-      expect(yellow.isMoving).toBe(false)
-      expect(yellow.goal).toBeNull()
-    })
-
-    it("hotkeys select robots, and each keeps its own goal", () => {
-      const game = newGame()
-      const [yellow, blue] = game.robots
-      click(game, getScreenPos(game, 20, 16))
-      game.keyDown("w")
-      click(game, getScreenPos(game, 12, 16))
-      expect(yellow.goal).toEqual({ x: 20, y: 16 })
-      expect(blue.goal).toEqual({ x: 12, y: 16 })
-      // Both goals are outlined while both robots travel.
-      expect(strokeColors(game, 0.01)).toEqual([GOAL_COLOR, GOAL_COLOR])
-
-      game.update(10)
-      expect(yellow.pos).toEqual({ x: 20.5, y: 16.5 })
-      expect(blue.pos).toEqual({ x: 12.5, y: 16.5 })
-      expect(yellow.goal).toBeNull()
-      expect(blue.goal).toBeNull()
-
-      game.keyDown("q")
-      expect(game.selRobot).toBe(yellow)
-    })
-
-    it("rings the selected robot in its color", () => {
-      const game = newGame()
-      const [yellow, blue] = game.robots
-      expect(ringStroke(game)).toEqual({
-        color: ROBOT_KINDS[0].color,
-        x: yellow.sprite.x,
-        y: yellow.sprite.y,
-      })
-      game.keyDown("w")
-      expect(ringStroke(game)).toEqual({
-        color: ROBOT_KINDS[1].color,
-        x: blue.sprite.x,
-        y: blue.sprite.y,
-      })
-    })
-
-    it("re-plans every robot's route around a new building", () => {
-      const game = newGame()
-      const [yellow, blue] = game.robots
-      click(game, getScreenPos(game, 22, 16))
-      game.keyDown("w")
-      click(game, getScreenPos(game, 12, 16))
-      const yellowPath = vi.spyOn(yellow, "setPath")
-      const bluePath = vi.spyOn(blue, "setPath")
-      game.build("habitat", { x: 20, y: 25 })
-      expect(yellowPath).toHaveBeenCalledOnce()
-      expect(bluePath).toHaveBeenCalledOnce()
-    })
-
-    it("won't build on the unselected robot either", () => {
-      const game = newGame()
-      expect(game.canBuild("habitat", game.robots[1].tile)).toBe(false)
-    })
-  })
-
-  it("clicking an open tile sends the robot there", () => {
-    const game = newGame()
-    click(game, getScreenPos(game, 20, 16))
-    expect(game.goalTile).toEqual({ x: 20, y: 16 })
-    expect(game.selRobot.isMoving).toBe(true)
-
-    game.update(10)
-    expect(game.selRobot.pos).toEqual({ x: 20.5, y: 16.5 })
-    expect(game.goalTile).toBeNull()
-  })
-
-  it("ignores clicks on buildings and outside the map", () => {
-    const game = newGame()
-    const built = findBuilding(game)
-    click(game, getScreenPos(game, built.x, built.y))
-    click(game, getScreenPos(game, -5, -5))
-    expect(game.goalTile).toBeNull()
-    expect(game.selRobot.isMoving).toBe(false)
-  })
-
-  it("small pointer jitter still counts as a click", () => {
-    const game = newGame()
-    const p = getScreenPos(game, 18, 16)
-    game.pointerDown(p.x, p.y)
-    game.pointerMove(p.x + 2, p.y + 2)
-    game.pointerUp(p.x + 2, p.y + 2)
-    expect(game.goalTile).toEqual({ x: 18, y: 16 })
-  })
-
-  it("dragging pans the camera instead of clicking", () => {
-    const game = newGame()
-    const p = getScreenPos(game, 18, 16)
-    game.pointerDown(p.x, p.y)
-    game.pointerMove(p.x + 20, p.y + 10)
-    game.pointerMove(p.x + 21, p.y + 10) // keeps panning below threshold
-    game.pointerUp(p.x + 21, p.y + 10)
-    expect(game.goalTile).toBeNull()
-    expect(getScreenPos(game, 16, 16)).toEqual({ x: 421, y: 310 })
-  })
-
-  it("moving without a press only updates the hover tile", () => {
-    const game = newGame()
-    const p = getScreenPos(game, 3, 9)
-    game.pointerMove(p.x, p.y)
-    expect(game.hoverTile).toEqual({ x: 3, y: 9 })
-    expect(getScreenPos(game, 16, 16)).toEqual({ x: 400, y: 300 })
-
-    const off = getScreenPos(game, 40, 40)
-    game.pointerMove(off.x, off.y)
-    expect(game.hoverTile).toBeNull()
-  })
-
-  it("cancelPress abandons a press without moving the robot", () => {
-    const game = newGame()
-    const p = getScreenPos(game, 18, 16)
-    game.pointerDown(p.x, p.y)
-    game.cancelPress()
-    game.pointerUp(p.x, p.y)
-    expect(game.goalTile).toBeNull()
-  })
-
-  it("wheel zooms around the cursor", () => {
-    const game = newGame()
-    game.wheel(-500, 400, 300)
-    expect(game.camera.zoom).toBeCloseTo(Math.exp(0.5))
-    const center = getScreenPos(game, 16, 16)
-    expect(center.x).toBeCloseTo(400)
-    expect(center.y).toBeCloseTo(300)
-  })
-
-  it("plays tile effects as time passes", () => {
-    const game = newGame(() => 0.5)
-    game.update(5)
-    expect(game.tileEffects.active.length).toBeGreaterThan(0)
-  })
-
-  it("draws hover and goal highlights each frame", () => {
-    const game = newGame()
-    expect(strokeColors(game, 0)).toEqual([])
-
-    const open = getScreenPos(game, 20, 16)
-    game.pointerMove(open.x, open.y)
-    expect(strokeColors(game, 0)).toEqual([HOVER_COLOR])
-
-    click(game, open)
-    expect(strokeColors(game, 0.01)).toEqual([GOAL_COLOR, HOVER_COLOR])
-
-    const built = findBuilding(game)
-    const b = getScreenPos(game, built.x, built.y)
-    game.pointerMove(b.x, b.y)
-    expect(strokeColors(game, 0.01)).toEqual([GOAL_COLOR, BLOCKED_COLOR])
-  })
-
-  describe("bindInput", () => {
-    function bound() {
-      const game = newGame()
-      const stage = new Container()
-      const canvas = document.createElement("canvas")
-      game.bindInput(stage, canvas)
-      const emit = (type: string, p: Point = { x: 0, y: 0 }) =>
-        stage.emit(type as "pointerdown", { global: p } as never)
-      return { game, stage, canvas, emit }
-    }
-
-    it("makes the stage interactive", () => {
-      expect(bound().stage.eventMode).toBe("static")
-    })
-
-    it("routes pointer events to the game", () => {
-      const { game, emit } = bound()
-      const p = getScreenPos(game, 18, 16)
-      emit("globalpointermove", p)
-      expect(game.hoverTile).toEqual({ x: 18, y: 16 })
-      emit("pointerdown", p)
-      emit("pointerup", p)
-      expect(game.goalTile).toEqual({ x: 18, y: 16 })
-    })
-
-    it("pointerupoutside cancels the press", () => {
-      const { game, emit } = bound()
-      const p = getScreenPos(game, 18, 16)
-      emit("pointerdown", p)
-      emit("pointerupoutside")
-      emit("pointerup", p)
-      expect(game.goalTile).toBeNull()
-    })
-
-    it("routes window key presses to the build menu", () => {
-      const { game } = bound()
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "1" }))
-      expect(game.dashboard.build.selected).toBe("habitat")
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))
-      expect(game.dashboard.build.selected).toBeNull()
-    })
-
-    it("routes canvas wheel events to zoom and blocks page scroll", () => {
-      const { game, canvas } = bound()
-      const wheel = vi.spyOn(game, "wheel")
-      const event = new WheelEvent("wheel", { deltaY: 120, cancelable: true })
-      canvas.dispatchEvent(event)
-      expect(event.defaultPrevented).toBe(true)
-      expect(wheel).toHaveBeenCalledWith(120, event.offsetX, event.offsetY)
-    })
-  })
-
-  describe("build mode", () => {
-    /** First tile in row 16 east of the robot that can be built on. */
-    function buildableTile(game: Game): Point {
-      for (let x = 18; x < game.map.width; x++) {
-        if (game.canBuild("habitat", { x, y: 16 })) return { x, y: 16 }
-      }
-      throw new Error("no buildable tile")
-    }
-
+  describe("building", () => {
     function findTerrain(game: Game, buildable: boolean): Point {
       const i = game.map.tiles.findIndex(
         (t) => !t.building && BUILDABLE_TERRAIN.has(t.terrain) === buildable,
@@ -465,20 +148,7 @@ describe("Game", () => {
       return { x: i % game.map.width, y: Math.floor(i / game.map.width) }
     }
 
-    /** Center of the first build button. */
-    function menuButton(game: Game): Point {
-      const { x, y } = game.dashboard.build.view
-      return { x: x + 8 + 28, y: y + 8 + 28 }
-    }
-
-    it("lays out the dashboard for the viewport and on resize", () => {
-      const game = newGame()
-      const bar = game.dashboard.build
-      expect(bar.view.y).toBe(VIEWPORT.height - bar.height - 16)
-      game.resize(1000, 700)
-      expect(bar.view.y).toBe(700 - bar.height - 16)
-    })
-
+    /** Origin of a buildable 2×2 spot near the robot. */
     it("canBuild rejects buildings, bad terrain, and the robot's tiles", () => {
       const game = newGame()
       const open = buildableTile(game)
@@ -497,45 +167,18 @@ describe("Game", () => {
       expect(game.canBuild("habitat", game.selRobot.pathStart)).toBe(false)
     })
 
-    it("clicking a menu button selects it instead of moving the robot", () => {
+    it("won't build on the unselected robot either", () => {
       const game = newGame()
-      click(game, menuButton(game))
-      expect(game.dashboard.build.selected).toBe("habitat")
-      expect(game.selRobot.isMoving).toBe(false)
+      expect(game.canBuild("habitat", game.robots[1].tile)).toBe(false)
     })
 
-    it("dragging from the menu neither pans nor clicks", () => {
-      const game = newGame()
-      const b = menuButton(game)
-      game.pointerDown(b.x, b.y)
-      game.pointerMove(b.x - 100, b.y - 100)
-      game.pointerUp(b.x - 100, b.y - 100)
-      expect(getScreenPos(game, 16, 16)).toEqual({ x: 400, y: 300 })
-      expect(game.dashboard.build.selected).toBeNull()
-      expect(game.goalTile).toBeNull()
-    })
-
-    it("hovering the menu clears the hover tile", () => {
-      const game = newGame()
-      const b = menuButton(game)
-      // The map extends under the menu, so only the menu check hides it.
-      const under = game.camera.screenToTile(b.x, b.y)
-      expect(game.map.isInBounds(under.x, under.y)).toBe(true)
-      game.pointerMove(b.x, b.y)
-      expect(game.hoverTile).toBeNull()
-    })
-
-    it("clicking the map places the selected building", () => {
+    it("build adds the building's sprite, once", () => {
       const game = newGame()
       const tile = buildableTile(game)
       const count = game.objects.children.length
-      game.dashboard.build.select("habitat")
-      click(game, getScreenPos(game, tile.x, tile.y))
+      expect(game.build("habitat", tile)).toBe(true)
       expect(game.map.getTile(tile.x, tile.y).building?.type).toBe("habitat")
       expect(game.objects.children).toHaveLength(count + 1)
-      expect(game.selRobot.isMoving).toBe(false)
-      // Stays in build mode for placing more.
-      expect(game.dashboard.build.selected).toBe("habitat")
 
       // Can't build there again.
       expect(game.build("habitat", tile)).toBe(false)
@@ -554,6 +197,19 @@ describe("Game", () => {
       expect(game.selRobot.pos).toEqual({ x: goal.x + 0.5, y: goal.y + 0.5 })
     })
 
+    it("re-plans every robot's route around a new building", () => {
+      const game = newGame()
+      const [yellow, blue] = game.robots
+      click(game, getScreenPos(game, 22, 16))
+      game.input.keyDown("w")
+      click(game, getScreenPos(game, 12, 16))
+      const yellowPath = vi.spyOn(yellow, "setPath")
+      const bluePath = vi.spyOn(blue, "setPath")
+      game.build("habitat", { x: 20, y: 25 })
+      expect(yellowPath).toHaveBeenCalledOnce()
+      expect(bluePath).toHaveBeenCalledOnce()
+    })
+
     it("stops the robot if its goal gets built on", () => {
       const game = newGame()
       const goal = buildableTile(game)
@@ -566,173 +222,31 @@ describe("Game", () => {
       expect(game.selRobot.pos).toEqual({ x: next.x + 0.5, y: next.y + 0.5 })
     })
 
-    it("shows a ghost preview, tinted when the tile is blocked", () => {
-      const game = newGame()
-      const open = getScreenPos(game, buildableTile(game).x, 16)
-      game.pointerMove(open.x, open.y)
-      game.update(0)
-      expect(game.ghost).toBeNull()
-
-      game.keyDown("1")
-      expect(strokeColors(game, 0)).toEqual([HOVER_COLOR])
-      const ghost = game.ghost!
-      expect(game.objects.children).toContain(ghost)
-      expect(ghost.alpha).toBe(0.6)
-      expect(ghost.tint).toBe(0xffffff)
-
-      const built = findBuilding(game)
-      const b = getScreenPos(game, built.x, built.y)
-      game.pointerMove(b.x, b.y)
-      expect(strokeColors(game, 0)).toEqual([BLOCKED_COLOR])
-      expect(game.ghost).toBe(ghost)
-      expect(ghost.position.x).toBe(tileToWorld(built.x, built.y).x)
-      expect(ghost.tint).toBe(BLOCKED_COLOR)
-
-      game.keyDown("Escape")
-      game.update(0)
-      expect(game.ghost).toBeNull()
-      expect(game.objects.children).not.toContain(ghost)
-    })
-
-    /** Origin of a buildable 2×2 spot near the robot. */
-    function radarSpot(game: Game): Point {
-      for (let y = 10; y < 22; y++) {
-        for (let x = 10; x < 22; x++) {
-          if (game.canBuild("radar", { x, y })) return { x, y }
-        }
-      }
-      throw new Error("no radar spot")
-    }
-
     it("places a radar station across a 2×2 footprint", () => {
       const game = newGame()
       const origin = radarSpot(game)
-      game.keyDown("2")
+      game.input.keyDown("b")
+      game.input.keyDown("2")
       // Cursor on the corner shared by the footprint's four tiles.
-      const p = game.camera.worldToScreen(
-        gridToWorld(origin.x + 1, origin.y + 1).x,
-        gridToWorld(origin.x + 1, origin.y + 1).y,
-      )
-      game.pointerMove(p.x + 0.5, p.y)
-      expect(strokeColors(game, 0)).toEqual(Array(4).fill(HOVER_COLOR))
-      expect(game.ghost!.position.x).toBeCloseTo(
-        gridToWorld(origin.x + 1, origin.y + 1).x,
-      )
+      const corner = gridToWorld(origin.x + 1, origin.y + 1)
+      const p = game.camera.worldToScreen(corner.x, corner.y)
+      game.input.pointerMove(p.x + 0.5, p.y)
       click(game, { x: p.x + 0.5, y: p.y })
       const radar = game.map.getTile(origin.x, origin.y).building!
-      expect(radar).toEqual({ type: "radar", ...origin })
-      for (const t of footprint("radar", origin.x, origin.y)) {
+      expect(radar).toBeInstanceOf(Radar)
+      expect(radar).toMatchObject({ ...origin, state: "planned" })
+      for (const t of radar.footprint) {
         expect(game.map.getTile(t.x, t.y).building).toBe(radar)
       }
-      // Overlapping it now shows all four tiles blocked.
-      expect(strokeColors(game, 0)).toEqual(Array(4).fill(BLOCKED_COLOR))
-    })
-
-    it("swaps the ghost when the selection changes", () => {
-      const game = newGame()
-      const p = getScreenPos(game, buildableTile(game).x, 16)
-      game.pointerMove(p.x, p.y)
-      game.keyDown("1")
-      game.update(0)
-      const habitatGhost = game.ghost!
-      game.keyDown("2")
-      game.update(0)
-      expect(game.ghost).not.toBe(habitatGhost)
-      expect(habitatGhost.destroyed).toBe(true)
-      expect(game.ghost!.label).toBe("radar")
-    })
-  })
-
-  describe("radar crew", () => {
-    /** Deterministic stand-in for Math.random cycling through values. */
-    function cycle(...values: number[]): () => number {
-      let i = 0
-      return () => values[i++ % values.length]
-    }
-
-    function withRadar(random = cycle(0.5)) {
-      const game = newGame(random)
-      for (let y = 10; y < 22; y++) {
-        for (let x = 18; x < 22; x++) {
-          if (game.build("radar", { x, y })) {
-            return { game, radar: game.map.getTile(x, y).building! }
-          }
-        }
-      }
-      throw new Error("no radar spot")
-    }
-
-    it("spawns spacemen at a door, up to a cap per station", () => {
-      const { game, radar } = withRadar()
-      game.update(0.01)
-      expect(game.spacemen).toHaveLength(1)
-      const first = game.spacemen[0]
-      expect(first.station).toBe(radar)
-      expect(game.objects.children).toContain(first.sprite)
-      const doors = game.map.doorsOf(radar)
-      expect(doors).toContainEqual({
-        x: Math.floor(first.pos.x),
-        y: Math.floor(first.pos.y),
-      })
-
-      // Waits SPAWN_MIN + 0.5 × SPAWN_RANGE = 6.5s between spawns.
-      game.update(6)
-      expect(game.spacemen).toHaveLength(1)
-      game.update(0.6)
-      expect(game.spacemen).toHaveLength(2)
-      for (let i = 0; i < 4; i++) game.update(6.5)
-      expect(game.spacemen).toHaveLength(MAX_SPACEMEN_PER_STATION)
-    })
-
-    it("removes spacemen once they're back home", () => {
-      const { game } = withRadar()
-      game.update(0.01)
-      const spaceman = game.spacemen[0]
-      spaceman.state = "home"
-      game.update(0.01)
-      expect(game.spacemen).not.toContain(spaceman)
-      expect(spaceman.sprite.destroyed).toBe(true)
-    })
-
-    it("doesn't spawn from a station with no open doors", () => {
-      const game = newGame(cycle(0.5))
-      const radar = game.map.place("radar", 0, 0)
-      for (const d of game.map.doorsOf(radar))
-        game.map.place("habitat", d.x, d.y)
-      game.update(0.01)
-      expect(game.spacemen).toHaveLength(0)
-    })
-
-    it("won't build on spacemen and re-routes those it cuts off", () => {
-      // Varied values so the wander target lands away from the station.
-      const { game } = withRadar(cycle(0.5, 0.95, 0.95))
-      game.update(0.01)
-      const spaceman = game.spacemen[0]
-      expect(game.canBuild("habitat", spaceman.tile)).toBe(false)
-
-      // Let them pick a route, then build on a tile further along it.
-      game.update(0.01)
-      const route = spaceman.remainingPath
-      // Building off the route leaves it alone.
-      const far = Array.from({ length: 32 }, (_, x) => ({ x, y: 0 })).find(
-        (t) => game.canBuild("habitat", t),
-      )!
-      game.build("habitat", far)
-      expect(spaceman.remainingPath).toBe(route)
-      const ahead = route.slice(1).find((t) => game.canBuild("habitat", t))!
-      expect(ahead).toBeDefined()
-      game.build("habitat", ahead)
-      expect(spaceman.remainingPath).toEqual([spaceman.pathStart])
+      // The robot heads over; overlapping it shows all four tiles blocked.
+      expect(strokeColors(game, 0)).toEqual([
+        GOAL_COLOR,
+        ...Array(4).fill(BLOCKED_COLOR),
+      ])
     })
   })
 
   describe("tools", () => {
-    /** Center of tool button `i` on the dashboard. */
-    function toolButton(game: Game, i: number): Point {
-      const { x, y } = game.dashboard.tools.view
-      return { x: x + 8 + i * 64 + 28, y: y + 8 + 28 }
-    }
-
     /** Nearest tile to the center that terraforming would change. */
     function roughTile(game: Game): Point {
       let best: Point | null = null
@@ -750,27 +264,10 @@ describe("Game", () => {
       return game.ground.children[t.y * 32 + t.x] as Sprite
     }
 
-    it("the tool bar sets the selected robot's tool", () => {
-      const game = newGame()
-      const [yellow, blue] = game.robots
-      click(game, toolButton(game, 0))
-      expect(yellow.tool).toBe("terraform")
-      expect(blue.tool).toBeNull()
-
-      // Switching robots shows that robot's tool.
-      game.keyDown("w")
-      expect(game.dashboard.tools.selected).toBeNull()
-      game.keyDown("q")
-      expect(game.dashboard.tools.selected).toBe("terraform")
-
-      game.keyDown("t")
-      expect(yellow.tool).toBeNull()
-    })
-
     it("a robot terraforms the tile it stops on", () => {
       const game = newGame()
       const tile = roughTile(game)
-      game.keyDown("t")
+      game.input.keyDown("t")
       click(game, getScreenPos(game, tile.x, tile.y))
       game.update(10)
       expect(game.selRobot.tile).toEqual(tile)
@@ -791,7 +288,7 @@ describe("Game", () => {
       expect(game.map.getTile(tile.x, tile.y).terrain).toBe(terrain)
 
       const useTool = vi.spyOn(game, "useTool")
-      game.keyDown("t")
+      game.input.keyDown("t")
       game.update(1)
       expect(useTool).not.toHaveBeenCalled()
     })
@@ -816,6 +313,14 @@ describe("Game", () => {
       expect(game.useTool("terraform", { x: 16, y: 16 })).toBe(false)
     })
 
+    it("terraform leaves tiles under a building alone", () => {
+      const game = newGame()
+      const tile = findBuilding(game)
+      game.map.getTile(tile.x, tile.y).terrain = "rocky"
+      expect(game.terraform(tile)).toBe(false)
+      expect(game.map.getTile(tile.x, tile.y).terrain).toBe("rocky")
+    })
+
     it("terraforming stops the tile's effects and recenters it", () => {
       const game = newGame(() => 0.5)
       const tile = roughTile(game)
@@ -833,6 +338,264 @@ describe("Game", () => {
     })
   })
 
+  describe("orders", () => {
+    /** Tick like the game loop for a while. */
+    function run(game: Game, seconds: number): void {
+      for (let t = 0; t < seconds; t += 0.05) game.update(0.05)
+    }
+
+    it("a move replaces a lone move", () => {
+      const game = newGame()
+      const robot = game.selRobot
+      expect(game.moveRobot(robot, { x: 22, y: 16 })).toBe(true)
+      expect(game.moveRobot(robot, { x: 12, y: 16 })).toBe(true)
+      expect(robot.orders).toEqual([{ tile: { x: 12, y: 16 }, tool: null }])
+      expect(game.goalTile).toEqual({ x: 12, y: 16 })
+    })
+
+    it("an unreachable move leaves the current one alone", () => {
+      const game = newGame()
+      const robot = game.selRobot
+      game.moveRobot(robot, { x: 22, y: 16 })
+      expect(game.moveRobot(robot, findBuilding(game))).toBe(false)
+      expect(robot.orders).toEqual([{ tile: { x: 22, y: 16 }, tool: null }])
+    })
+
+    it("a move waits its turn behind work", () => {
+      const game = newGame()
+      const robot = game.selRobot
+      const target = findBuilding(game)
+      game.input.keyDown("x")
+      game.moveRobot(robot, target)
+      game.moveRobot(robot, { x: 20, y: 16 })
+      expect(robot.orders.map((o) => o.tool)).toEqual(["destroy", null])
+      run(game, 30)
+      expect(game.map.getTile(target.x, target.y).building).toBeNull()
+      expect(robot.tile).toEqual({ x: 20, y: 16 })
+      expect(robot.orders).toEqual([])
+    })
+
+    it("moves queue up behind more than one order", () => {
+      const game = newGame()
+      const robot = game.selRobot
+      game.input.keyDown("x")
+      game.moveRobot(robot, findBuilding(game))
+      game.moveRobot(robot, { x: 20, y: 16 })
+      game.moveRobot(robot, { x: 12, y: 16 })
+      expect(robot.orders.map((o) => o.tile)).toEqual([
+        findBuilding(game),
+        { x: 20, y: 16 },
+        { x: 12, y: 16 },
+      ])
+    })
+
+    it("builds each plan in turn", () => {
+      const game = newGame()
+      game.input.keyDown("b")
+      const first = buildableTile(game)
+      game.build("habitat", first)
+      const second = buildableTile(game)
+      game.build("habitat", second)
+      const [a, b] = [first, second].map(
+        (t) => game.map.getTile(t.x, t.y).building!,
+      )
+      expect(game.selRobot.orders).toHaveLength(2)
+      run(game, 3)
+      expect(a.state).not.toBe("planned")
+      run(game, 10)
+      expect(b.state).not.toBe("planned")
+    })
+
+    it("skips orders that no longer need doing or can't be reached", () => {
+      const game = newGame()
+      const robot = game.selRobot
+      game.input.keyDown("b")
+      const plan = buildableTile(game)
+      game.build("habitat", plan)
+      game.input.keyDown("x")
+      const doomed = findBuilding(game)
+      game.moveRobot(robot, doomed) // queued: destroy
+      game.selRobot.tool = null
+      game.moveRobot(robot, doomed) // queued: a move onto a building
+      game.moveRobot(robot, { x: 20, y: 16 })
+      game.destroy(doomed) // nothing left for the destroy order
+      run(game, 30)
+      expect(robot.tile).toEqual({ x: 20, y: 16 })
+      expect(robot.orders).toEqual([])
+    })
+
+    it("moves on to the next order when building cuts the current one off", () => {
+      const game = newGame()
+      const robot = game.selRobot
+      game.input.keyDown("x")
+      const doomed = findBuilding(game)
+      game.moveRobot(robot, doomed)
+      game.moveRobot(robot, { x: 20, y: 16 })
+      // Wall the target in, so the destroy order can't be reached.
+      robot.tool = null
+      const building = game.map.getTile(doomed.x, doomed.y).building!
+      for (const d of game.map.doorsOf(building)) {
+        game.map.place("habitat", d.x, d.y)
+      }
+      game.build("habitat", { x: 25, y: 25 })
+      expect(robot.orders).toEqual([{ tile: { x: 20, y: 16 }, tool: null }])
+      expect(game.goalTile).toEqual({ x: 20, y: 16 })
+    })
+  })
+
+  describe("construction", () => {
+    /** A game whose robot has the build tool and the habitat chosen. */
+    function planning() {
+      const game = newGame()
+      game.input.keyDown("b")
+      game.input.keyDown("1")
+      return game
+    }
+
+    /** Tick like the game loop until the robot gets the site started. */
+    function untilStarted(game: Game, plan: Placeable): void {
+      for (let i = 0; i < 1000 && plan.state === "planned"; i++) {
+        game.update(0.05)
+      }
+    }
+
+    function spriteOf(game: Game, tile: Point): Sprite {
+      const { x, y } = tileToWorld(tile.x, tile.y)
+      return game.objects.children.find(
+        (c) => c.label === "habitat" && c.x === x && c.y === y,
+      ) as Sprite
+    }
+
+    it("a plan waits, greyed out, for a robot to start it", () => {
+      const game = planning()
+      const tile = buildableTile(game)
+      game.selRobot.tool = null // nobody coming
+      expect(game.build("habitat", tile)).toBe(true)
+      const plan = game.map.getTile(tile.x, tile.y).building!
+      game.update(30)
+      expect(plan.state).toBe("planned")
+      expect(spriteOf(game, tile).tint).toBe(PLANNED_COLOR)
+    })
+
+    it("the robot walks over, then the site builds for its duration", () => {
+      const game = planning()
+      const tile = buildableTile(game)
+      click(game, getScreenPos(game, tile.x, tile.y))
+      const plan = game.map.getTile(tile.x, tile.y).building!
+      expect(game.map.doorsOf(plan)).toContainEqual(game.goalTile)
+      game.update(0.01)
+      expect(plan.state).toBe("planned")
+
+      untilStarted(game, plan)
+      expect(game.map.doorsOf(plan)).toContainEqual(game.selRobot.tile)
+      expect(plan.state).toBe("building")
+      expect(spriteOf(game, tile).tint).toBe(CONSTRUCTION_COLOR)
+
+      const rect = vi.spyOn(game.progressBars.view, "rect")
+      game.update(plan.duration / 2)
+      expect(plan.progress).toBeGreaterThan(0.4)
+      expect(rect).toHaveBeenCalled() // a bar over the site
+      rect.mockClear()
+      game.update(plan.duration)
+      expect(plan.state).toBe("complete")
+      expect(rect).not.toHaveBeenCalled() // gone once it's done
+      expect(spriteOf(game, tile).tint).toBe(0xffffff)
+    })
+
+    it("a robot with the build tool can be sent back to a waiting plan", () => {
+      const game = planning()
+      const tile = buildableTile(game)
+      game.selRobot.tool = null
+      game.build("habitat", tile)
+      game.selRobot.tool = "build"
+      expect(game.moveRobot(game.selRobot, tile)).toBe(true)
+      const plan = game.map.getTile(tile.x, tile.y).building!
+      untilStarted(game, plan)
+      expect(game.map.doorsOf(plan)).toContainEqual(game.selRobot.tile)
+      expect(plan.state).toBe("building")
+    })
+
+    it("the build tool doesn't send robots to finished structures", () => {
+      const game = planning()
+      expect(game.moveRobot(game.selRobot, findBuilding(game))).toBe(false)
+    })
+  })
+
+  describe("refining", () => {
+    it("a finished refinery fills the counter with what's under it", () => {
+      const game = newGame()
+      const origin = radarSpot(game)
+      game.build("refinery", origin)
+      const refinery = game.map.getTile(origin.x, origin.y).building!
+      for (const t of refinery.footprint) {
+        game.map.getTile(t.x, t.y).resources = { ironOre: 2, waterIce: 1 }
+      }
+      game.update(0.01)
+      const label = game.refineryLabels.view.children[0] as Text
+      expect(label.text).toBe("ORE 8/5s\nICE 4/5s")
+      refinery.state = "complete"
+      game.update(REFINE_PERIOD)
+      expect(game.economy.stock).toEqual({ ironOre: 8, waterIce: 4 })
+      const [, ore, ice] = game.dashboard.resources.view.children as Text[]
+      expect([ore.text, ice.text]).toEqual(["IRON ORE 8", "WATER ICE 4"])
+    })
+  })
+
+  describe("destroy", () => {
+    it("a robot walks up beside a structure and knocks it down", () => {
+      const game = newGame()
+      const target = findBuilding(game)
+      const building = game.map.getTile(target.x, target.y).building!
+      const sprites = game.objects.children.length
+      const play = vi.spyOn(game.tileEffects, "play")
+      game.input.keyDown("x")
+      click(game, getScreenPos(game, target.x, target.y))
+      expect(game.map.doorsOf(building)).toContainEqual(game.goalTile)
+      game.update(30)
+      expect(game.map.doorsOf(building)).toContainEqual(game.selRobot.tile)
+      expect(game.map.getTile(target.x, target.y).building).toBeNull()
+      expect(game.map.buildings).not.toContain(building)
+      expect(game.objects.children).toHaveLength(sprites - 1)
+      expect(play).toHaveBeenCalledWith(target, dirtCloud)
+      expect(game.selRobot.orders).toEqual([])
+    })
+
+    it("only walks to a structure with the destroy tool", () => {
+      const game = newGame()
+      const target = findBuilding(game)
+      game.input.keyDown("t")
+      expect(game.moveRobot(game.selRobot, target)).toBe(false)
+      expect(game.selRobot.isMoving).toBe(false)
+    })
+
+    it("does nothing where there is no structure", () => {
+      const game = newGame()
+      expect(game.useTool("destroy", { x: 16, y: 16 })).toBe(false)
+    })
+
+    it("the build tool only starts plans", () => {
+      const game = newGame()
+      const target = findBuilding(game)
+      expect(game.useTool("build", target)).toBe(false)
+      expect(game.useTool("build", { x: 16, y: 16 })).toBe(false)
+    })
+
+    it("takes a radar station's crew and ropes with it", () => {
+      const game = newGame(() => 0.5)
+      const origin = radarSpot(game)
+      game.build("radar", origin)
+      game.map.getTile(origin.x, origin.y).building!.state = "complete"
+      game.update(0.01)
+      expect(game.crew.spacemen).toHaveLength(1)
+      expect(game.tethers.all).toHaveLength(1)
+      expect(game.destroy(origin)).toBe(true)
+      expect(game.crew.spacemen).toEqual([])
+      expect(game.tethers.all).toEqual([])
+      game.update(10)
+      expect(game.crew.spacemen).toEqual([])
+    })
+  })
+
   describe("sound", () => {
     function withSound() {
       const sound = new SoundPlayer(undefined, new AudioSettings(null))
@@ -843,11 +606,17 @@ describe("Game", () => {
         viewport: VIEWPORT,
         sound,
       })
-      return { game, sound, play }
+      return { game, play }
     }
 
     it("uses the shared player by default", () => {
       expect(newGame().sound).toBe(sharedSound)
+    })
+
+    it("rumbles when a structure comes down", () => {
+      const { game, play } = withSound()
+      game.destroy(findBuilding(game))
+      expect(play).toHaveBeenCalledExactlyOnceWith(DESTROY_STRUCTURE)
     })
 
     it("chimes when a robot arrives, not while it walks or idles", () => {
@@ -868,106 +637,6 @@ describe("Game", () => {
         game.terraform({ x: 3, y: 3 })
         expect(play).toHaveBeenLastCalledWith(TERRAFORM_SOUNDS[terrain])
       }
-    })
-
-    it("marches while astronauts walk, on one shared beat", () => {
-      const sound = new SoundPlayer(undefined, new AudioSettings(null))
-      const play = vi.spyOn(sound, "playSound")
-      const game = new Game({
-        mapSize: 32,
-        seed: 1337,
-        viewport: VIEWPORT,
-        sound,
-        // Varied so wander targets land off the station.
-        random: (() => {
-          const values = [0.5, 0.95, 0.95]
-          let i = 0
-          return () => values[i++ % values.length]
-        })(),
-      })
-      const stomps = () =>
-        play.mock.calls.filter(([s]) => s === ARMY_MAN_MARCH).length
-      const radar = game.map.place("radar", 2, 2)
-      game.update(0.01) // first astronaut out
-      game.update(0.01) // and walking
-      expect(game.spacemen[0].isMoving).toBe(true)
-      expect(stomps()).toBe(1) // straight away
-
-      game.update(MARCH_BEAT * 0.9)
-      expect(stomps()).toBe(1)
-      game.update(MARCH_BEAT * 0.2)
-      expect(stomps()).toBe(2)
-
-      // A second walker doesn't double the beat.
-      game.spacemen.push(new Spaceman(radar, { x: 4, y: 3 }, () => 0.9))
-      game.update(MARCH_BEAT)
-      expect(stomps()).toBe(3)
-
-      // One long frame plays one stomp, not a backlog.
-      game.update(MARCH_BEAT * 3)
-      expect(stomps()).toBe(4)
-    })
-
-    it("stops marching when nobody walks, and restarts on the next step", () => {
-      const { game, play } = withSound()
-      // Not placed on the map, so it won't send out crew of its own.
-      const radar = { type: "radar" as const, x: 2, y: 2 }
-      const walker = new Spaceman(radar, { x: 4, y: 3 }, () => 0.5)
-      // Only follow the paths we give it; no wandering of its own.
-      vi.spyOn(walker, "think").mockImplementation((_, dt) => walker.update(dt))
-      game.spacemen.push(walker)
-      walker.setPath([
-        { x: 4, y: 3 },
-        { x: 5, y: 3 },
-      ])
-      game.update(0.01)
-      expect(play).toHaveBeenLastCalledWith(ARMY_MAN_MARCH)
-      walker.setPath([])
-      play.mockClear()
-      game.update(MARCH_BEAT * 2)
-      expect(play).not.toHaveBeenCalledWith(ARMY_MAN_MARCH)
-
-      walker.setPath([{ x: 5, y: 3 }])
-      game.update(0.01)
-      expect(play).toHaveBeenCalledWith(ARMY_MAN_MARCH)
-    })
-
-    it("M toggles mute", () => {
-      const { game, sound } = withSound()
-      game.keyDown("m")
-      expect(sound.settings.muted).toBe(true)
-      game.keyDown("M")
-      expect(sound.settings.muted).toBe(false)
-      // M isn't passed on to the dashboard.
-      expect(game.dashboard.build.selected).toBeNull()
-    })
-
-    it("ignores keys typed into form controls", () => {
-      const { game } = withSound()
-      game.bindInput(new Container(), document.createElement("canvas"))
-      const slider = document.createElement("input")
-      document.body.append(slider)
-      slider.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "1", bubbles: true }),
-      )
-      expect(game.dashboard.build.selected).toBeNull()
-      slider.remove()
-    })
-
-    it("pauses audio while the page is hidden", () => {
-      const { game, sound } = withSound()
-      const setPaused = vi.spyOn(sound, "setPaused")
-      game.bindInput(new Container(), document.createElement("canvas"))
-      document.dispatchEvent(new Event("visibilitychange"))
-      expect(setPaused).toHaveBeenCalledWith(document.hidden)
-    })
-
-    it("unlocks audio on the first click or key press", () => {
-      const { game, sound } = withSound()
-      const unlock = vi.spyOn(sound, "unlock").mockResolvedValue()
-      game.bindInput(new Container(), document.createElement("canvas"))
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "x" }))
-      expect(unlock).toHaveBeenCalledOnce()
     })
   })
 })

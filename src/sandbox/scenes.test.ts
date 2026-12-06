@@ -1,5 +1,6 @@
 import { Graphics } from "pixi.js"
 import { describe, expect, it, vi } from "vitest"
+import { Radar } from "../entities/placeables/radar"
 import { TileMap } from "../map"
 import { seededRandom } from "../utils/random"
 import { drawGrid } from "./grid"
@@ -23,6 +24,7 @@ describe("scene registry", () => {
   it("lists the radar and terraform scenes with unique ids", () => {
     expect(SCENES.map((s) => s.name)).toEqual([
       "Radar / Crew spawning",
+      "Radar / Tethers",
       "Terraform / Crater",
       "Terraform / Rocky",
       "Terraform / Ice",
@@ -33,6 +35,25 @@ describe("scene registry", () => {
   it("finds scenes by id", () => {
     expect(findScene("terraform-rocky")!.name).toBe("Terraform / Rocky")
     expect(findScene("missing")).toBeUndefined()
+  })
+})
+
+describe("tether scene", () => {
+  it("ties crew to the station and reels each rope in after them", () => {
+    const scene = findScene("radar-tethers")!
+    const game = run(scene.id, 1)
+    expect(game.map.buildings).toHaveLength(5)
+    expect(game.tethers.all.length).toBe(game.crew.spacemen.length)
+    expect(game.tethers.all.length).toBeGreaterThan(0)
+    // The first rope out is reeled in and gone by the loop's end.
+    const first = game.tethers.all[0]
+    let reeled = false
+    for (let t = 1; t < scene.loop; t += STEP) {
+      game.update(STEP)
+      reeled ||= !first.attached
+    }
+    expect(reeled).toBe(true)
+    expect(game.tethers.all).not.toContain(first)
   })
 })
 
@@ -66,21 +87,19 @@ describe("terraform scenes", () => {
 describe("radar scene", () => {
   it("sends crew out who roam and head home within the loop", () => {
     const scene = findScene("radar-crew")!
-    expect(scene.build(ctx()).map.buildings).toEqual([
-      { type: "radar", x: 5, y: 5 },
-    ])
-    expect(run(scene.id, 1).spacemen.length).toBeGreaterThan(0)
+    expect(scene.build(ctx()).map.buildings).toEqual([new Radar(5, 5)])
+    expect(run(scene.id, 1).crew.spacemen.length).toBeGreaterThan(0)
     // The first spaceman (out at t≈0) roams and is home by loop's end.
     const game = run(scene.id, 0.1)
-    const first = game.spacemen[0]
+    const first = game.crew.spacemen[0]
     for (let t = 0.1; t < scene.loop - 0.1; t += STEP) game.update(STEP)
     expect(first.state).toBe("home")
-    expect(game.spacemen).not.toContain(first)
+    expect(game.crew.spacemen).not.toContain(first)
   })
 
   it("replays identically for the same seed", () => {
-    const a = run("radar-crew", 12, 5).spacemen.map((s) => s.pos)
-    const b = run("radar-crew", 12, 5).spacemen.map((s) => s.pos)
+    const a = run("radar-crew", 12, 5).crew.spacemen.map((s) => s.pos)
+    const b = run("radar-crew", 12, 5).crew.spacemen.map((s) => s.pos)
     expect(a).toEqual(b)
   })
 })

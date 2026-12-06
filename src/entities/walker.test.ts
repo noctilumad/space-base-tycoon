@@ -1,6 +1,6 @@
 import { Texture } from "pixi.js"
 import { describe, expect, it } from "vitest"
-import { gridToWorld, tileToWorld } from "./iso"
+import { gridToWorld, tileToWorld } from "../iso"
 import { Robot, ROBOT_KINDS } from "./robot"
 import { Walker } from "./walker"
 

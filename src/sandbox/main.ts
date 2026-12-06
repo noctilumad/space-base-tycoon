@@ -1,7 +1,7 @@
 // Sandbox entry point: DOM and Pixi wiring only. Scene setup, timing and
 // URL handling live in their own modules so they stay testable.
 import { Application, Container, Graphics, Text } from "pixi.js"
-import { loadAssets } from "../assets"
+import { loadAssets } from "../graphics/assets"
 import { BACKGROUND_COLOR, UI_TEXT_COLOR } from "../constants/color"
 import { Game } from "../game"
 import { sound } from "../sound"

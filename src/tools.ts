@@ -1,7 +1,10 @@
-import { TerrainType } from "./assets"
+import { TerrainType } from "./graphics/assets"
 
-/** Something a robot does to the tile it stops on. */
-export type ToolType = "terraform"
+/**
+ * What the selected robot is set to do. Terraform and destroy work on the
+ * tile a robot arrives at; build opens the build menu.
+ */
+export type ToolType = "build" | "terraform" | "destroy"
 
 export type TerraformableTerrain = Exclude<TerrainType, "regolith">
 

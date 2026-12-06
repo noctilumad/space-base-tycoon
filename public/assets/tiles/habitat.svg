@@ -23,5 +23,5 @@
   <path d="M23,21 A9,9 0 0 1 32,15" fill="none" stroke="#ffffff" stroke-width="1.5" opacity="0.8"/>
   <!-- antenna -->
   <line x1="52" y1="28" x2="52" y2="6" stroke="#6b737d" stroke-width="1"/>
-  <circle cx="52" cy="5" r="1.6" fill="#ff4d4d"/>
+  <circle cx="52" cy="5" r="1.6" fill="#5c2626"/>
 </svg>

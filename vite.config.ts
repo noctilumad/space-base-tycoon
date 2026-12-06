@@ -29,6 +29,8 @@ export default defineConfig({
         "src/main.ts",
         "src/sandbox/main.ts",
         "src/vite-env.d.ts",
+        // Shared test helpers, not game code.
+        "src/testing/**",
       ],
       thresholds: { 100: true },
     },

@@ -38,6 +38,10 @@ export const TERRAFORM_SOUNDS: Record<TerraformableTerrain, Sound> = {
   ice: TERRAFORM_ICE,
 }
 
+/** A structure coming down: a heavy, crumbling rumble of noise. */
+// prettier-ignore
+export const DESTROY_STRUCTURE: Sound = [1.1,.1,70,.02,.2,.7,4,2,-2,,,,,2.5,,.6,.08,.5,.25]
+
 /** One stomp of a toy soldier's march, beaten while astronauts walk. */
 // prettier-ignore
 export const ARMY_MAN_MARCH: Sound = [.6,,103,.02,.02,.03,3,2.7,,,,,,,,,,.84,,,918]

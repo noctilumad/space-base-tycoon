@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest"
-import {
-  BUILDING_SIZE,
-  footprint,
-  footprintCenter,
-  generateMap,
-  TileMap,
-} from "./map"
+import { Habitat } from "./entities/placeables/habitat"
+import { Radar } from "./entities/placeables/radar"
+import { generateMap, TileMap } from "./map"
 
 describe("TileMap", () => {
   it("starts as empty regolith", () => {
     const map = new TileMap(3, 2)
     expect(map.tiles).toHaveLength(6)
-    expect(map.getTile(2, 1)).toEqual({ terrain: "regolith", building: null })
+    expect(map.getTile(2, 1)).toEqual({
+      terrain: "regolith",
+      building: null,
+      resources: { ironOre: 0, waterIce: 0 },
+    })
   })
 
   it("stores tiles row-major", () => {
@@ -39,29 +39,15 @@ describe("TileMap", () => {
   })
 })
 
-describe("footprints", () => {
-  it("sizes habitats 1×1 and radar stations 2×2", () => {
-    expect(BUILDING_SIZE).toEqual({ habitat: 1, radar: 2 })
-    expect(footprint("habitat", 3, 4)).toEqual([{ x: 3, y: 4 }])
-    expect(footprint("radar", 3, 4)).toEqual([
-      { x: 3, y: 4 },
-      { x: 4, y: 4 },
-      { x: 3, y: 5 },
-      { x: 4, y: 5 },
-    ])
-  })
-
-  it("centers on the footprint", () => {
-    expect(footprintCenter("habitat", 3, 4)).toEqual({ x: 3.5, y: 4.5 })
-    expect(footprintCenter("radar", 3, 4)).toEqual({ x: 4, y: 5 })
-  })
-
-  it("places a building on every footprint tile", () => {
+describe("buildings", () => {
+  it("places a building of the right class on every footprint tile", () => {
     const map = new TileMap(4, 4)
     const radar = map.place("radar", 1, 1)
-    expect(radar).toEqual({ type: "radar", x: 1, y: 1 })
-    expect(map.buildings).toEqual([radar])
-    for (const t of footprint("radar", 1, 1)) {
+    expect(radar).toBeInstanceOf(Radar)
+    expect(map.place("habitat", 0, 3)).toBeInstanceOf(Habitat)
+    expect(radar).toMatchObject({ x: 1, y: 1 })
+    expect(map.buildings).toEqual([radar, map.getTile(0, 3).building])
+    for (const t of radar.footprint) {
       expect(map.getTile(t.x, t.y).building).toBe(radar)
     }
     expect(map.getTile(0, 0).building).toBeNull()
@@ -79,6 +65,30 @@ describe("footprints", () => {
     expect(map.canPlace("radar", 0, 0)).toBe(false)
     map.place("habitat", 2, 2)
     expect(map.canPlace("radar", 2, 1)).toBe(false)
+  })
+
+  it("removes a building, freeing its footprint", () => {
+    const map = new TileMap(4, 4)
+    const radar = map.place("radar", 0, 0)
+    const habitat = map.place("habitat", 3, 3)
+    map.remove(radar)
+    expect(map.buildings).toEqual([habitat])
+    for (const t of radar.footprint) {
+      expect(map.getTile(t.x, t.y).building).toBeNull()
+    }
+    expect(map.canPlace("radar", 0, 0)).toBe(true)
+  })
+
+  it("totals each resource under a building's footprint", () => {
+    const map = new TileMap(4, 4)
+    map.getTile(0, 0).resources.ironOre = 2
+    map.getTile(1, 1).resources.ironOre = 3
+    map.getTile(0, 1).resources.waterIce = 4
+    map.getTile(2, 2).resources.ironOre = 9 // outside
+    expect(map.resourcesUnder(map.place("refinery", 0, 0))).toEqual({
+      ironOre: 5,
+      waterIce: 4,
+    })
   })
 
   it("lists walkable edge-adjacent tiles as doors", () => {
@@ -110,6 +120,8 @@ describe("generateMap", () => {
 
   it("produces every terrain type", () => {
     const map = generateMap(32, 32, 1337, center)
+    expect(map.tiles.some((t) => t.resources.ironOre > 0)).toBe(true)
+    expect(map.tiles.some((t) => t.resources.waterIce > 0)).toBe(true)
     const terrains = new Set(map.tiles.map((t) => t.terrain))
     expect(terrains).toEqual(new Set(["regolith", "rocky", "crater", "ice"]))
   })

@@ -1,130 +1,33 @@
-import {
-  Container,
-  FederatedPointerEvent,
-  Graphics,
-  Sprite,
-  Texture,
-} from "pixi.js"
-import { AssetName, BuildingType, ICE_VARIANTS, makeSprite } from "./assets"
+import { Container, Sprite, Texture } from "pixi.js"
+import { BuildingType } from "./graphics/assets"
 import { Camera } from "./camera"
 import {
-  ARMY_MAN_MARCH,
+  DESTROY_STRUCTURE,
   ROBOT_ARRIVE,
   TERRAFORM_SOUNDS,
 } from "./constants/sounds"
-import { BLOCKED_COLOR, GOAL_COLOR, HOVER_COLOR } from "./constants/color"
-import {
-  gridToWorld,
-  gridToZIndex,
-  Point,
-  tileCornersWorld,
-  tileToWorld,
-} from "./iso"
-import {
-  Building,
-  BUILDING_SIZE,
-  footprint,
-  footprintCenter,
-  generateMap,
-  TileMap,
-} from "./map"
-import { findPath } from "./pathfinding"
-import { Robot, ROBOT_KINDS } from "./robot"
+import { Crew } from "./crew"
+import { Economy } from "./economy"
+import { createPlaceable } from "./entities/placeables/buildings"
+import { Placeable } from "./entities/placeables/placeable"
+import { Radar } from "./entities/placeables/radar"
+import { Point, tileToWorld } from "./iso"
+import { generateMap, TileMap } from "./map"
+import { findPath, findPathToAny } from "./pathfinding"
+import { Order, Robot, ROBOT_KINDS } from "./entities/robot"
 import { SoundPlayer, sound as sharedSound } from "./sound"
-import { Spaceman } from "./spaceman"
-import { TERRAFORM_EFFECTS } from "./terraformEffects"
-import { TileEffects } from "./tileEffects"
+import { Highlights } from "./graphics/highlights"
+import { buildDeposits } from "./graphics/deposits"
+import { ProgressBars } from "./graphics/progressBars"
+import { RefineryLabels } from "./graphics/refineryLabels"
+import { InputController } from "./input"
+import { Tethers } from "./tether/tethers"
+import { BuildingView } from "./graphics/buildingView"
+import { buildGround } from "./graphics/sceneBuilders"
+import { dirtCloud, TERRAFORM_EFFECTS } from "./graphics/terraformEffects"
+import { TileEffects } from "./graphics/tileEffects"
 import { TerraformableTerrain, TERRAFORMABLE, ToolType } from "./tools"
-import { hash } from "./utils/noise"
 import { Dashboard } from "./ui/dashboard"
-
-/** Pointer movement (px) beyond which a press becomes a pan, not a click. */
-export const DRAG_THRESHOLD = 5
-
-/** Opacity of the placement preview shown under the cursor in build mode. */
-const GHOST_ALPHA = 0.6
-
-/** Horizontal radius, in world pixels, of the selected robot's ring. */
-const SELECTION_RING_RADIUS = 14
-
-/** Most spacemen a single radar station has out at once. */
-export const MAX_SPACEMEN_PER_STATION = 3
-/** Seconds between spawn attempts at a station: MIN + random × RANGE. */
-const SPAWN_MIN = 3
-const SPAWN_RANGE = 7
-/** Seconds between march stomps while astronauts walk (120 bpm). */
-export const MARCH_BEAT = 0.5
-
-/**
- * Footprint origin for a building of `type` centered as closely as
- * possible on a continuous grid position (the cursor). For 1×1 buildings
- * this is simply the tile under the cursor.
- */
-export function footprintOrigin(type: BuildingType, grid: Point): Point {
-  const half = BUILDING_SIZE[type] / 2
-  return { x: Math.round(grid.x - half), y: Math.round(grid.y - half) }
-}
-
-/** Seed for picking each ice tile's starting crack pattern. */
-const ICE_VARIANT_SEED = 7
-
-/** The sprite for a tile's terrain; ice gets a per-tile crack pattern. */
-export function groundAsset(map: TileMap, tx: number, ty: number): AssetName {
-  const terrain = map.getTile(tx, ty).terrain
-  if (terrain !== "ice") return terrain
-  const i = Math.floor(hash(tx, ty, ICE_VARIANT_SEED) * ICE_VARIANTS.length)
-  return ICE_VARIANTS[i]
-}
-
-/** One sprite per tile, in row-major order (index = ty × width + tx). */
-export function buildGround(map: TileMap): Container {
-  const ground = new Container()
-  for (let ty = 0; ty < map.height; ty++) {
-    for (let tx = 0; tx < map.width; tx++) {
-      const sprite = makeSprite(groundAsset(map, tx, ty))
-      const w = tileToWorld(tx, ty)
-      sprite.position.set(w.x, w.y)
-      ground.addChild(sprite)
-    }
-  }
-  return ground
-}
-
-export function buildBuildings(map: TileMap, into: Container): void {
-  for (const { type, x, y } of map.buildings) {
-    into.addChild(makeBuildingSprite(type, { x, y }))
-  }
-}
-
-/** A building sprite standing on its footprint, depth-sorted by its center. */
-export function makeBuildingSprite(type: BuildingType, origin: Point): Sprite {
-  const sprite = makeSprite(type)
-  placeOnFootprint(sprite, type, origin)
-  return sprite
-}
-
-function placeOnFootprint(
-  sprite: Sprite,
-  type: BuildingType,
-  origin: Point,
-): void {
-  const c = footprintCenter(type, origin.x, origin.y)
-  const w = gridToWorld(c.x, c.y)
-  sprite.position.set(w.x, w.y)
-  sprite.zIndex = gridToZIndex(c.x, c.y)
-}
-
-export function drawTileOutline(
-  g: Graphics,
-  tile: Point,
-  color: number,
-  alpha = 1.0,
-): void {
-  const pts = tileCornersWorld(tile.x, tile.y).flatMap((p) => [p.x, p.y])
-  g.poly(pts)
-    .fill({ color, alpha: alpha * 0.3 })
-    .stroke({ color, alpha, width: 1.5 })
-}
 
 /** Either generate a square map, or use one already prepared. */
 export type MapSource = { mapSize: number; seed: number } | { map: TileMap }
@@ -143,7 +46,15 @@ export type GameOptions = MapSource & {
   sound?: SoundPlayer
 }
 
-/** The scene and its input handling, independent of the Pixi Application. */
+/** The given map, or a generated one with its center kept clear for robots. */
+function resolveMap(source: MapSource): TileMap {
+  if ("map" in source) return source.map
+  const { mapSize, seed } = source
+  const center = Math.floor(mapSize / 2)
+  return generateMap(mapSize, mapSize, seed, { x: center, y: center })
+}
+
+/** The scene and its rules, independent of the Pixi Application. */
 export class Game {
   readonly map: TileMap
   readonly camera = new Camera()
@@ -151,75 +62,68 @@ export class Game {
   readonly robots: Robot[]
   /** One sprite per tile, row-major as built by buildGround. */
   readonly ground: Container
+  /** Resource deposits marked on the ground, so they can be found. */
+  readonly deposits: Container
   /** Ambient terrain animations, drawn just above the ground. */
   readonly tileEffects: TileEffects
-  /** Tile highlights, drawn between the ground and objects. */
-  readonly overlay = new Graphics()
-  /** Ring under the selected robot, drawn between the ground and objects. */
-  readonly selectionRing = new Graphics()
   /** Buildings and units, depth-sorted. */
   readonly objects = new Container()
   /** Screen-space HUD; add `dashboard.view` above the camera world. */
   readonly dashboard = new Dashboard()
   /** Crew out roaming around radar stations. */
-  readonly spacemen: Spaceman[] = []
-
-  hoverTile: Point | null = null
-  /** Continuous grid position under the cursor, while over the map. */
-  hoverGrid: Point | null = null
-  /** Translucent preview of the selected building under the cursor. */
-  ghost: Sprite | null = null
-  /** Seconds until each radar station next tries to send someone out. */
-  private readonly spawnTimers = new Map<Building, number>()
-  /** Seconds until the next march stomp; 0 means stomp on the next step. */
-  private marchTimer = 0
-  private readonly random: () => number
+  readonly crew: Crew
+  /** Ropes from radar stations to roaming crew. */
+  readonly tethers: Tethers
+  readonly highlights = new Highlights(this)
+  /** Bars over buildings under construction, drawn above the objects. */
+  readonly progressBars = new ProgressBars()
+  /** The resources the colony has gathered. */
+  readonly economy: Economy
+  /** How much ore each refinery works, under it. */
+  readonly refineryLabels: RefineryLabels
+  readonly input = new InputController(this)
   readonly sound: SoundPlayer
-  private press: {
-    x: number
-    y: number
-    dragging: boolean
-    /** Press started on the dashboard: never pans or hits the map. */
-    onMenu: boolean
-  } | null = null
+  /** Each building's view in `objects`, so it can be animated and removed. */
+  private readonly buildingViews = new Map<Placeable, BuildingView>()
 
   constructor(options: GameOptions) {
     const { viewport, random = Math.random, sound = sharedSound } = options
-    this.random = random
     this.sound = sound
-    if ("map" in options) {
-      this.map = options.map
-    } else {
-      const { mapSize, seed } = options
-      const keepClear = {
-        x: Math.floor(mapSize / 2),
-        y: Math.floor(mapSize / 2),
-      }
-      this.map = generateMap(mapSize, mapSize, seed, keepClear)
-    }
+    this.map = resolveMap(options)
     const center = {
       x: Math.floor(this.map.width / 2),
       y: Math.floor(this.map.height / 2),
     }
     this.ground = buildGround(this.map)
+    this.deposits = buildDeposits(this.map)
+    this.economy = new Economy(this.map)
+    this.refineryLabels = new RefineryLabels(this.map)
     this.tileEffects = new TileEffects(this.map, this.ground, random)
+    this.crew = new Crew(this.map, this.objects, random, sound)
+    this.tethers = new Tethers(this.map)
 
     this.objects.sortableChildren = true
     this.camera.world.addChild(
       this.ground,
+      this.deposits,
       this.tileEffects.view,
-      this.overlay,
-      this.selectionRing,
+      this.highlights.overlay,
+      this.highlights.selectionRing,
+      this.tethers.view,
       this.objects,
+      this.progressBars.view,
+      this.refineryLabels.view,
       this.tileEffects.airView,
     )
-    buildBuildings(this.map, this.objects)
+    for (const building of this.map.buildings) this.addBuildingView(building)
 
     this.robots = ROBOT_KINDS.map((kind, i) => {
       const tile = options.robotTiles?.[i] ?? { x: center.x + i, y: center.y }
       return new Robot(tile.x, tile.y, kind)
     })
-    for (const r of this.robots) this.objects.addChild(r.sprite)
+    for (const r of this.robots) {
+      this.objects.addChild(r.sprite)
+    }
 
     const start = tileToWorld(center.x, center.y)
     this.camera.lookAt(
@@ -250,126 +154,119 @@ export class Game {
   canBuild(type: BuildingType, origin: Point): boolean {
     if (!this.map.canPlace(type, origin.x, origin.y)) return false
     // Don't build on top of anyone, or where they're about to step.
-    const occupied = [...this.robots, ...this.spacemen].flatMap((w) => [
+    const occupied = [...this.robots, ...this.crew.spacemen].flatMap((w) => [
       w.tile,
       w.pathStart,
     ])
-    return !footprint(type, origin.x, origin.y).some((t) =>
+    const { footprint } = createPlaceable(type, origin.x, origin.y)
+    return !footprint.some((t) =>
       occupied.some((o) => o.x === t.x && o.y === t.y),
     )
   }
 
-  /** Place a building if the footprint allows it; returns whether it did. */
+  /**
+   * Plan a building if the footprint allows it, and send the selected
+   * robot to start work if it has the build tool; returns whether it did.
+   * A plan holds its footprint like a finished building.
+   */
   build(type: BuildingType, origin: Point): boolean {
     if (!this.canBuild(type, origin)) return false
-    this.map.place(type, origin.x, origin.y)
-    this.objects.addChild(makeBuildingSprite(type, origin))
+    const building = this.map.place(type, origin.x, origin.y)
+    building.state = "planned"
+    this.addBuildingView(building)
     // The new building may sit on a robot's route; re-plan around it.
-    for (const robot of this.robots) {
-      if (!robot.goal) continue
-      const path = findPath(this.map, robot.pathStart, robot.goal)
-      robot.setPath(path ?? [robot.pathStart])
-      if (!path) robot.goal = null
-    }
-    // Spacemen whose route is now blocked stop and pick a new one.
-    for (const s of this.spacemen) {
-      if (s.remainingPath.some((t) => !this.map.isWalkable(t.x, t.y))) {
-        s.setPath([s.pathStart])
-      }
-    }
+    for (const robot of this.robots) this.replan(robot)
+    this.crew.rerouteBlocked()
+    this.moveRobot(this.selRobot, origin)
     return true
   }
 
-  pointerDown(sx: number, sy: number): void {
-    const onMenu = this.dashboard.contains(sx, sy)
-    this.press = { x: sx, y: sy, dragging: false, onMenu }
+  /**
+   * Order a robot to a tile, using its tool there if that would do
+   * anything; otherwise it's a plain move. Orders queue up behind each
+   * other, except that a move replaces a lone move. Returns whether the
+   * order was taken: one starting now must be reachable, while one that
+   * waits is checked when its turn comes.
+   */
+  moveRobot(robot: Robot, tile: Point): boolean {
+    if (!this.map.isInBounds(tile.x, tile.y)) return false
+    const tool = this.worksAt(robot.tool, tile) ? robot.tool : null
+    const order: Order = { tile, tool }
+    if (!robot.startsNow(order)) {
+      robot.orders.push(order)
+      return true
+    }
+    if (!this.begin(robot, order)) return false
+    robot.orders.splice(0, robot.orders.length, order)
+    return true
   }
 
-  pointerMove(sx: number, sy: number): void {
-    const press = this.press
-    if (press && !press.onMenu) {
-      const dx = sx - press.x
-      const dy = sy - press.y
-      if (press.dragging || Math.hypot(dx, dy) > DRAG_THRESHOLD) {
-        press.dragging = true
-        this.camera.panBy(dx, dy)
-        press.x = sx
-        press.y = sy
-      }
+  /** Whether a tool would do anything at a tile right now. */
+  private worksAt(tool: ToolType | null, tile: Point): boolean {
+    const t = this.map.getTile(tile.x, tile.y)
+    switch (tool) {
+      case "build":
+        return t.building?.state === "planned"
+      case "terraform":
+        return !t.building && TERRAFORMABLE.has(t.terrain)
+      case "destroy":
+        return t.building !== null
+      default:
+        return false
     }
-    const g = this.camera.screenToGrid(sx, sy)
-    const t = this.camera.screenToTile(sx, sy)
-    const overMap = this.map.isInBounds(t.x, t.y)
-    const visible = overMap && !this.dashboard.contains(sx, sy)
-    this.hoverTile = visible ? t : null
-    this.hoverGrid = visible ? g : null
   }
 
   /**
-   * Ends a press. A click on the dashboard selects a robot, tool or building; a
-   * click on the map places the selected building, or otherwise sends the
-   * selected robot there.
+   * Route a robot for an order: to the tile, or beside the structure its
+   * tool works on. Returns false, leaving the robot be, if the work no
+   * longer needs doing or it can't get there.
    */
-  pointerUp(sx: number, sy: number): void {
-    const press = this.press
-    this.press = null
-    if (!press || press.dragging) return
-    if (press.onMenu) {
-      this.withToolSync(() => this.dashboard.click(sx, sy))
-      return
-    }
-    const selected = this.dashboard.build.selected
-    if (selected) {
-      const g = this.camera.screenToGrid(sx, sy)
-      this.build(selected, footprintOrigin(selected, g))
-      return
-    }
-    this.moveRobot(this.selRobot, this.camera.screenToTile(sx, sy))
-  }
-
-  /** Send a robot to a tile if it can get there; returns whether it can. */
-  moveRobot(robot: Robot, tile: Point): boolean {
-    const path = this.map.isInBounds(tile.x, tile.y)
-      ? findPath(this.map, robot.pathStart, tile)
-      : null
+  private begin(robot: Robot, order: Order): boolean {
+    const { tile, tool } = order
+    if (tool && !this.worksAt(tool, tile)) return false
+    const target = this.map.getTile(tile.x, tile.y).building
+    const path =
+      target && tool
+        ? findPathToAny(this.map, robot.pathStart, this.map.doorsOf(target))
+        : findPath(this.map, robot.pathStart, tile)
     if (!path) return false
     robot.setPath(path)
-    robot.goal = tile
+    robot.goal = path[path.length - 1]
     return true
   }
 
-  cancelPress(): void {
-    this.press = null
-  }
-
-  keyDown(key: string): void {
-    if (key.toLowerCase() === "m") {
-      this.sound.settings.toggleMute()
-      return
+  /** Start the first order that can still be carried out, dropping the rest. */
+  private startNext(robot: Robot): void {
+    while (robot.orders.length > 0 && !this.begin(robot, robot.orders[0])) {
+      robot.orders.shift()
     }
-    this.withToolSync(() => this.dashboard.keyDown(key))
   }
 
   /**
-   * Run a dashboard interaction, then reconcile the tool bar with the
-   * selected robot: switching robots shows the new robot's tool; otherwise
-   * the bar's choice becomes the robot's tool.
+   * Re-route a robot's current order after the map changed. If it can no
+   * longer be done, move on to the next, or stop at the next tile.
    */
-  private withToolSync(interact: () => void): void {
-    const before = this.selRobot
-    interact()
-    if (this.selRobot !== before) {
-      this.dashboard.tools.select(this.selRobot.tool)
-    } else {
-      this.selRobot.tool = this.dashboard.tools.selected
-    }
+  private replan(robot: Robot): void {
+    if (robot.orders.length === 0) return
+    if (this.begin(robot, robot.orders[0])) return
+    robot.orders.shift()
+    this.startNext(robot)
+    if (robot.orders.length > 0) return
+    robot.setPath([robot.pathStart])
+    robot.goal = null
   }
 
   /** Apply a tool to a tile; returns whether it changed anything. */
   useTool(tool: ToolType, tile: Point): boolean {
     switch (tool) {
+      case "build":
+        return (
+          this.map.getTile(tile.x, tile.y).building?.startBuilding() ?? false
+        )
       case "terraform":
         return this.terraform(tile)
+      case "destroy":
+        return this.destroy(tile)
     }
   }
 
@@ -380,7 +277,7 @@ export class Game {
    */
   terraform(tile: Point): boolean {
     const t = this.map.getTile(tile.x, tile.y)
-    if (!TERRAFORMABLE.has(t.terrain)) return false
+    if (t.building || !TERRAFORMABLE.has(t.terrain)) return false
     const was = t.terrain as TerraformableTerrain
     t.terrain = "regolith"
     this.tileEffects.forgetTile(tile)
@@ -397,155 +294,67 @@ export class Game {
     return true
   }
 
-  wheel(deltaY: number, sx: number, sy: number): void {
-    this.camera.zoomAt(Math.exp(-deltaY * 0.001), sx, sy)
+  /**
+   * Knock down the structure covering a tile in a cloud of dust. A radar
+   * station's crew go with it, ropes and all.
+   */
+  destroy(tile: Point): boolean {
+    const building = this.map.getTile(tile.x, tile.y).building
+    if (!building) return false
+    this.map.remove(building)
+    this.buildingViews.get(building)!.view.destroy({ children: true })
+    this.buildingViews.delete(building)
+    if (building instanceof Radar) {
+      this.crew.disband(building)
+      this.tethers.drop(building)
+    }
+    for (const t of building.footprint) this.tileEffects.play(t, dirtCloud)
+    this.sound.playSound(DESTROY_STRUCTURE)
+    return true
   }
 
   update(deltaSeconds: number): void {
     // First, so effects robots trigger below get a frame before aging.
     this.tileEffects.update(deltaSeconds)
-    for (const robot of this.robots) {
-      const wasMoving = robot.isMoving
-      robot.update(deltaSeconds)
-      if (robot.isMoving) continue
-      robot.goal = null
-      if (!wasMoving) continue
-      this.sound.playSound(ROBOT_ARRIVE)
-      // Stopping on a tile uses the robot's tool there.
-      if (robot.tool) this.useTool(robot.tool, robot.tile)
-    }
-    this.updateCrew(deltaSeconds)
-
-    const { x, y } = this.selRobot.sprite.position
-    this.selectionRing
-      .clear()
-      .ellipse(x, y, SELECTION_RING_RADIUS, SELECTION_RING_RADIUS / 2)
-      .stroke({ color: this.selRobot.kind.color, width: 2 })
-
-    this.overlay.clear()
-    for (const robot of this.robots) {
-      if (robot.goal) {
-        drawTileOutline(this.overlay, robot.goal, GOAL_COLOR, 0.9)
-      }
-    }
-    const selected = this.dashboard.build.selected
-    const origin =
-      selected && this.hoverGrid
-        ? footprintOrigin(selected, this.hoverGrid)
-        : null
-    if (selected && origin) {
-      const color = this.canBuild(selected, origin)
-        ? HOVER_COLOR
-        : BLOCKED_COLOR
-      for (const t of footprint(selected, origin.x, origin.y)) {
-        drawTileOutline(this.overlay, t, color, 0.8)
-      }
-    } else if (this.hoverTile) {
-      const { x, y } = this.hoverTile
-      const color = this.map.isWalkable(x, y) ? HOVER_COLOR : BLOCKED_COLOR
-      drawTileOutline(this.overlay, this.hoverTile, color, 0.8)
-    }
-    this.updateGhost(selected, origin)
-  }
-
-  /** Send crew out of radar stations, move them, and let returnees in. */
-  private updateCrew(deltaSeconds: number): void {
-    for (const station of this.map.buildings) {
-      if (station.type !== "radar") continue
-      const left = (this.spawnTimers.get(station) ?? 0) - deltaSeconds
-      if (left > 0) {
-        this.spawnTimers.set(station, left)
-        continue
-      }
-      this.spawnTimers.set(station, SPAWN_MIN + this.random() * SPAWN_RANGE)
-      const out = this.spacemen.filter((s) => s.station === station).length
-      const doors = this.map.doorsOf(station)
-      if (out >= MAX_SPACEMEN_PER_STATION || doors.length === 0) continue
-      const door = doors[Math.floor(this.random() * doors.length)]
-      const spaceman = new Spaceman(station, door, this.random)
-      this.spacemen.push(spaceman)
-      this.objects.addChild(spaceman.sprite)
-    }
-
-    for (const s of this.spacemen) s.think(this.map, deltaSeconds)
-    for (let i = this.spacemen.length - 1; i >= 0; i--) {
-      if (this.spacemen[i].state !== "home") continue
-      this.spacemen[i].sprite.destroy()
-      this.spacemen.splice(i, 1)
-    }
-    this.updateMarch(deltaSeconds)
+    for (const robot of this.robots) this.updateRobot(robot, deltaSeconds)
+    this.crew.update(deltaSeconds)
+    this.tethers.update(this.crew.spacemen, deltaSeconds)
+    this.updateConstruction(deltaSeconds)
+    this.economy.update(deltaSeconds)
+    this.dashboard.resources.update(this.economy.stock)
+    this.refineryLabels.update()
+    this.highlights.update()
   }
 
   /**
-   * One shared beat for all walking astronauts, so a crowd marches in
-   * step rather than clattering. It pauses when nobody walks and restarts
-   * on the first step.
+   * Move a robot; on arrival, chime, carry out its order, and start on
+   * the next one.
    */
-  private updateMarch(deltaSeconds: number): void {
-    if (!this.spacemen.some((s) => s.isMoving)) {
-      this.marchTimer = 0
-      return
-    }
-    this.marchTimer -= deltaSeconds
-    if (this.marchTimer > 0) return
-    this.sound.playSound(ARMY_MAN_MARCH)
-    // Reset rather than accumulate, so a long frame can't queue up stomps.
-    this.marchTimer = MARCH_BEAT
+  private updateRobot(robot: Robot, deltaSeconds: number): void {
+    const wasMoving = robot.isMoving
+    robot.update(deltaSeconds)
+    if (robot.isMoving) return
+    robot.goal = null
+    if (!wasMoving) return
+    this.sound.playSound(ROBOT_ARRIVE)
+    const order = robot.orders.shift()
+    if (order?.tool) this.useTool(order.tool, order.tile)
+    this.startNext(robot)
   }
 
-  private updateGhost(
-    selected: BuildingType | null,
-    origin: Point | null,
-  ): void {
-    if (!selected || !origin) {
-      this.ghost?.destroy()
-      this.ghost = null
-      return
+  /** Advance building sites; show each structure's state and animate it. */
+  private updateConstruction(deltaSeconds: number): void {
+    for (const [building, view] of this.buildingViews) {
+      building.construct(deltaSeconds)
+      view.showConstruction()
+      view.update(deltaSeconds)
     }
-    if (this.ghost?.label !== selected) {
-      this.ghost?.destroy()
-      this.ghost = makeSprite(selected)
-      this.ghost.alpha = GHOST_ALPHA
-      this.objects.addChild(this.ghost)
-    }
-    placeOnFootprint(this.ghost, selected, origin)
-    this.ghost.tint = this.canBuild(selected, origin) ? 0xffffff : BLOCKED_COLOR
+    this.progressBars.update(this.map.buildings)
   }
 
-  /**
-   * Route Pixi stage pointer events and canvas wheel events to the game.
-   * The first click or key press also unlocks audio, and audio pauses
-   * while the page is hidden.
-   */
-  bindInput(stage: Container, canvas: HTMLElement): void {
-    stage.eventMode = "static"
-    stage.on("pointerdown", (e: FederatedPointerEvent) => {
-      void this.sound.unlock()
-      this.pointerDown(e.global.x, e.global.y)
-    })
-    stage.on("globalpointermove", (e: FederatedPointerEvent) =>
-      this.pointerMove(e.global.x, e.global.y),
-    )
-    stage.on("pointerup", (e: FederatedPointerEvent) =>
-      this.pointerUp(e.global.x, e.global.y),
-    )
-    stage.on("pointerupoutside", () => this.cancelPress())
-    window.addEventListener("keydown", (e) => {
-      void this.sound.unlock()
-      // Leave keys typed into form controls (e.g. volume sliders) alone.
-      if (e.target instanceof HTMLInputElement) return
-      this.keyDown(e.key)
-    })
-    document.addEventListener("visibilitychange", () =>
-      this.sound.setPaused(document.hidden),
-    )
-    canvas.addEventListener(
-      "wheel",
-      (e) => {
-        e.preventDefault()
-        this.wheel(e.deltaY, e.offsetX, e.offsetY)
-      },
-      { passive: false },
-    )
+  private addBuildingView(building: Placeable): void {
+    const view = new BuildingView(building)
+    this.buildingViews.set(building, view)
+    this.objects.addChild(view.view)
   }
 }

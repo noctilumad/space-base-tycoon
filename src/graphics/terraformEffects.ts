@@ -1,6 +1,6 @@
 import { Graphics } from "pixi.js"
 import { CreateEffect, diamondToLocal, EffectInstance } from "./tileEffects"
-import { TerraformableTerrain } from "./tools"
+import { TerraformableTerrain } from "../tools"
 
 /**
  * One-off effects for the terraform tool, one per terrain it clears. All

@@ -1,5 +1,5 @@
 import { Container, Graphics, Text } from "pixi.js"
-import { AssetName, makeSprite } from "../assets"
+import { AssetName, makeSprite } from "../graphics/assets"
 import {
   UI_BORDER_COLOR,
   UI_BUTTON_COLOR,
