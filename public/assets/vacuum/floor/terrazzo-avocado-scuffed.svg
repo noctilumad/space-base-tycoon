@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32" viewBox="0 0 64 32">
+  <polygon points="32,0 64,16 32,32 0,16" fill="#75765a" stroke="#5a3a26" stroke-width="1"/>
+  <!-- chips set in the avocado: gold, cream, chocolate -->
+  <path d="M19,13 l2.5,-1 l1,1.8 l-2.5,1 Z M37,7 l2,-0.5 l0.5,1.5 l-2,0.5 Z M45,17 l2.5,0 l-0.5,1.5 l-2,-0.5 Z M27,23 l2,-1 l1,1.2 l-2,0.8 Z" fill="#b5a272"/>
+  <path d="M28,10 l2,0 l0.5,1.2 l-2.5,0.3 Z M50,14 l1.5,-0.5 l0.5,1.2 l-1.5,0.3 Z M14,17 l2,-0.3 l0,1.2 l-2,0 Z M36,24 l2,-0.6 l0.6,1.2 l-2,0.4 Z M33,15 l1.5,0 l0,1 l-1.5,0.2 Z" fill="#cbc3ac"/>
+  <path d="M24,17 l1.5,-0.5 l0.5,1 l-1.5,0.4 Z M41,12 l1.5,0 l0,1 l-1.5,0 Z M31,4 l1.2,0 l0,0.9 l-1.2,0 Z M40,21 l1.4,-0.4 l0.4,1 l-1.4,0.3 Z" fill="#54453a"/>
+  <path d="M17,15 q5,-3 11,-1 M37,21 q5,1 10,-1.5 M30,7 q3,-1 6,0.5 M26,24 q3,1 5,0" fill="none" stroke="#4a3c34" stroke-width="1" stroke-linecap="round" opacity="0.5"/>
+</svg>

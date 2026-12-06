@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Art gallery · Space Sweep</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 8px 24px;
+        background: #1b1430;
+        color: #f4e4c1;
+        font:
+          14px system-ui,
+          sans-serif;
+      }
+      section {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      h2 {
+        flex-basis: 100%;
+        margin: 12px 0 0;
+        color: #e9b23f;
+      }
+      .variant {
+        padding: 8px;
+        border: 2px solid #3a2d55;
+        border-radius: 8px;
+      }
+      .in-use {
+        border-color: #e8772e;
+      }
+      .badge {
+        padding: 0 6px;
+        border-radius: 4px;
+        background: #e8772e;
+        color: #1b1430;
+      }
+      .states {
+        display: flex;
+        text-align: center;
+      }
+      figure {
+        margin: 0;
+      }
+      code {
+        display: block;
+        margin-top: 6px;
+      }
+      .stage {
+        position: relative;
+      }
+      .stage img {
+        position: absolute;
+        left: 50%;
+        top: var(--ground);
+      }
+    </style>
+  </head>
+  <body>
+    <script type="module" src="/src/vacuum/art/gallery-main.ts"></script>
+  </body>
+</html>

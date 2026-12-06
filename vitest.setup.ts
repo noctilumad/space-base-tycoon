@@ -5,6 +5,9 @@ HTMLCanvasElement.prototype.getContext = () => null
 
 const { Cache, Texture } = await import("pixi.js")
 const { ASSET_NAMES } = await import("./src/graphics/assets")
+const { ART_ALIASES } = await import("./src/vacuum/art/load-art")
 
 // Tests don't fetch real SVGs; give every asset alias a stand-in texture.
-for (const name of ASSET_NAMES) Cache.set(name, Texture.WHITE)
+for (const name of [...ASSET_NAMES, ...ART_ALIASES]) {
+  Cache.set(name, Texture.WHITE)
+}

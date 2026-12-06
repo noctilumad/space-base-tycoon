@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32" viewBox="0 0 64 32">
+  <!-- 2x2 checker: tangerine top and bottom, cream left and right -->
+  <polygon points="32,0 64,16 32,32 0,16" fill="#cdc2ab" stroke="#5a3a26" stroke-width="1"/>
+  <path d="M32,0 L48,8 L32,16 L16,8 Z M32,16 L48,24 L32,32 L16,24 Z" fill="#b38a6c"/>
+  <path d="M16,8 L48,24 M48,8 L16,24" stroke="#5a3a26" stroke-width="1"/>
+  <path d="M17,15 q5,-3 11,-1 M37,21 q5,1 10,-1.5 M30,7 q3,-1 6,0.5 M26,24 q3,1 5,0" fill="none" stroke="#4a3c34" stroke-width="1" stroke-linecap="round" opacity="0.5"/>
+</svg>
