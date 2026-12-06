@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { seededRandom } from "../utils/random"
+import { DROP_SECONDS } from "./bot"
 import { ART_CONFIG } from "./art/art-config"
 import { LEVEL_1 } from "./levels/level-1"
 import { parseLevel } from "./levels/level-format"
@@ -57,12 +58,24 @@ describe("VacuumGame", () => {
     expect([game.anchor, game.plan, game.isPinned]).toEqual([null, null, false])
   })
 
-  it("deploys a useful plan over the whole area at once", () => {
+  it("sends a robot down that sweeps the area, then beams back up", () => {
     const game = newGame()
     game.pointAt({ x: 4, y: 1 }, true)
     clickDock(game, "Deploy")
+    const [{ bot, view }] = game.bots
+    expect(view.view.parent).toBe(game.floorView.objects)
+    expect(game.dock.element.textContent).toContain("1/2 out")
     const floor = game.floor
+    game.update(DROP_SECONDS + 0.01)
     expect(floor.topLayer({ x: 4, y: 1 })).toEqual({ kind: "dust", passes: 2 })
+    expect(floor.topLayer({ x: 5, y: 1 })?.kind).toBe("dust")
+    game.update(10)
+    expect([bot.phase, game.bots, view.view.destroyed]).toEqual([
+      "done",
+      [],
+      true,
+    ])
+    expect(game.dock.element.textContent).not.toContain("out")
     expect(floor.topLayer({ x: 5, y: 1 })?.kind).toBe("scuff")
     expect(game.plan?.tiles.map(({ passesLeft }) => passesLeft)).toEqual([
       2, 0, 1, 0,
@@ -71,7 +84,7 @@ describe("VacuumGame", () => {
 
   it("leaves the floor alone when the robot can't help, with a hint", () => {
     const game = newGame()
-    game.select("polisher")
+    game.select("gravLift")
     game.pointAt({ x: 4, y: 1 }, false)
     game.deploy()
     expect(game.floor.topLayer({ x: 4, y: 1 })?.kind).toBe("dust")
@@ -82,5 +95,18 @@ describe("VacuumGame", () => {
     game.deploy()
     expect(game.plan).toBeNull()
     expect(game.dock.element.textContent).toContain(POINT_AT_FLOOR_HINT)
+  })
+
+  it("sends no more robots of a kind than may be out at once", () => {
+    const game = newGame()
+    game.select("polisher")
+    game.pointAt({ x: 6, y: 4 }, true)
+    game.deploy()
+    game.deploy()
+    expect(game.bots).toHaveLength(1)
+    expect(game.dock.element.textContent).toContain(
+      "Every Space Buffer is out. Wait for one to beam back up",
+    )
+    expect(game.dock.element.textContent).toContain("1/1 out")
   })
 })

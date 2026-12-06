@@ -41,7 +41,12 @@ describe("Dock", () => {
 
   it("marks the selected robot and shows only the buttons that apply", () => {
     const { dock, button } = newDock()
-    dock.update({ selected: "mop", hint: "Try the mop", canDeploy: false })
+    dock.update({
+      selected: "mop",
+      hint: "Try the mop",
+      canDeploy: false,
+      robotsOut: [],
+    })
     expect(button("Moon Mop")?.getAttribute("aria-pressed")).toBe("true")
     expect(button("Dust Buster")?.getAttribute("aria-pressed")).toBe("false")
     expect(button("Rotate")?.hidden).toBe(false)
@@ -50,9 +55,31 @@ describe("Dock", () => {
       "Try the mop",
     )
 
-    dock.update({ selected: "vacuum", hint: null, canDeploy: true })
+    dock.update({
+      selected: "vacuum",
+      hint: null,
+      canDeploy: true,
+      robotsOut: [],
+    })
     expect(button("Rotate")?.hidden).toBe(true)
     expect(button("Deploy")?.hidden).toBe(false)
     expect(dock.element.querySelector("[role=status]")?.textContent).toBe("")
+  })
+
+  it("counts robots out and disables kinds that are all out", () => {
+    const { dock, button } = newDock()
+    const robotsOut = ["vacuum", "vacuum", "mop", "claw"] as const
+    dock.update({
+      selected: "claw",
+      hint: null,
+      canDeploy: false,
+      robotsOut: [...robotsOut],
+    })
+    expect(button("Dust Buster")?.textContent).toContain("2/2 out")
+    expect(button("Dust Buster")?.disabled).toBe(true)
+    expect(button("Moon Mop")?.textContent).toContain("1/2 out")
+    expect(button("Moon Mop")?.disabled).toBe(false)
+    // The selected robot stays clickable.
+    expect(button("Toy Grabber")?.disabled).toBe(false)
   })
 })

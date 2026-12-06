@@ -20,6 +20,8 @@ export type DockState = {
   hint: string | null
   /** True when a preview is pinned (touch) and deploying it would help. */
   canDeploy: boolean
+  /** The kind of every robot out on the floor (one entry per robot). */
+  robotsOut: CleanerId[]
 }
 
 function element<K extends keyof HTMLElementTagNameMap>(
@@ -33,9 +35,21 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return node
 }
 
-function robotButton(id: CleanerId, art: ArtChoices, select: () => void) {
+/** One robot's dock button, and the label on it that counts robots out. */
+type RobotButton = {
+  id: CleanerId
+  button: HTMLButtonElement
+  outLabel: HTMLElement
+}
+
+function robotButton(
+  id: CleanerId,
+  art: ArtChoices,
+  select: () => void,
+): RobotButton {
   const { name, area, hotkey } = CLEANERS[id]
   const button = element("button", "dock-robot")
+  const outLabel = element("span", "dock-out")
   const icon = element("img", "dock-icon")
   icon.src = artUrl(id, art[id], "idle")
   icon.alt = ""
@@ -44,14 +58,15 @@ function robotButton(id: CleanerId, art: ArtChoices, select: () => void) {
     element("span", "dock-name", name),
     element("span", "dock-area", `${area.width}×${area.height}`),
     element("kbd", "dock-key", hotkey),
+    outLabel,
   )
   button.addEventListener("click", select)
-  return button
+  return { id, button, outLabel }
 }
 
 export class Dock {
   readonly element = element("nav", "dock")
-  private readonly robotButtons: Map<CleanerId, HTMLButtonElement>
+  private readonly robotButtons: RobotButton[]
   private readonly rotateButton = element("button", "dock-action", "Rotate")
   private readonly deployButton = element("button", "dock-action", "Deploy")
   private readonly hintLine = element("p", "dock-hint")
@@ -59,11 +74,8 @@ export class Dock {
   constructor(art: ArtChoices, actions: DockActions) {
     this.element.setAttribute("aria-label", "Robots")
     this.hintLine.setAttribute("role", "status")
-    this.robotButtons = new Map(
-      CLEANER_ORDER.map((id) => [
-        id,
-        robotButton(id, art, () => actions.select(id)),
-      ]),
+    this.robotButtons = CLEANER_ORDER.map((id) =>
+      robotButton(id, art, () => actions.select(id)),
     )
     this.rotateButton.addEventListener("click", () => actions.rotate())
     this.deployButton.addEventListener("click", () => actions.deploy())
@@ -72,13 +84,18 @@ export class Dock {
     const bar = element("div", "dock-bar")
     bar.append(this.hintLine, this.rotateButton, this.deployButton)
     const row = element("div", "dock-row")
-    row.append(...this.robotButtons.values())
+    row.append(...this.robotButtons.map(({ button }) => button))
     this.element.append(bar, row)
   }
 
-  update({ selected, hint, canDeploy }: DockState): void {
-    for (const [id, button] of this.robotButtons) {
+  update({ selected, hint, canDeploy, robotsOut }: DockState): void {
+    for (const { id, button, outLabel } of this.robotButtons) {
       button.setAttribute("aria-pressed", String(id === selected))
+      const out = robotsOut.filter((each) => each === id).length
+      const { maxActive } = CLEANERS[id]
+      outLabel.textContent = out > 0 ? `${out}/${maxActive} out` : ""
+      // A robot with every unit out can't be picked until one comes back.
+      button.disabled = out >= maxActive && id !== selected
     }
     const { width, height } = CLEANERS[selected].area
     this.rotateButton.hidden = width === height
