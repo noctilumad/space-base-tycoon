@@ -95,6 +95,50 @@
         background: #2f8f8a;
         font-weight: bold;
       }
+      .hud {
+        position: fixed;
+        inset: 0 0 auto 0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 16px;
+        padding: 6px 12px;
+        background: #2a2040;
+        border-bottom: 2px solid #5a3a26;
+      }
+      .hud-title {
+        margin: 0;
+        color: #e8772e;
+        font-size: 18px;
+      }
+      .hud-progress {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .hud-meter {
+        width: 120px;
+        height: 10px;
+        border: 2px solid #5a3a26;
+        border-radius: 6px;
+        background: #1b1430;
+        overflow: hidden;
+      }
+      .hud-meter-fill {
+        height: 100%;
+        background: #2f8f8a;
+      }
+      .hud-restart {
+        margin-left: auto;
+        min-height: 40px;
+        padding: 0 14px;
+        border: 2px solid #5a3a26;
+        border-radius: 10px;
+        background: #3a2d55;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
     </style>
   </head>
 

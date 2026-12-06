@@ -46,6 +46,36 @@ describe("VacuumGame", () => {
     expect(stars.getLocalBounds().width).toBeLessThan(400)
   })
 
+  it("fits the level below the HUD", () => {
+    const game = newGame()
+    const fullHeightY = game.camera.world.y
+    game.hudHeight = 60
+    game.resize(1280, 800)
+    // Fitting into 60 px less height, then moving down by 60 px, centers
+    // the level 30 px lower.
+    expect(game.camera.world.y).toBeCloseTo(fullHeightY + 30)
+  })
+
+  it("starts over on a new floor, clearing robots, effects and the preview", () => {
+    const game = newGame()
+    const onDeploy = vi.fn()
+    game.onDeploy = onDeploy
+    game.pointAt({ x: 4, y: 1 }, true)
+    game.deploy()
+    expect(onDeploy).toHaveBeenCalledOnce()
+    game.update(DROP_SECONDS + 0.01)
+    const oldFloorView = game.floorView
+    const floor = parseLevel(LEVEL_1)
+    game.loadFloor(floor)
+    expect([game.floor, game.bots, game.plan]).toEqual([floor, [], null])
+    expect(game.effects.view.children).toEqual([])
+    expect(oldFloorView.view.destroyed).toBe(true)
+    expect(game.camera.world.children).toEqual([
+      game.floorView.view,
+      game.effects.view,
+    ])
+  })
+
   it("plans the selected robot where the player points", () => {
     const game = newGame()
     clickDock(game, "Grit Gulper")

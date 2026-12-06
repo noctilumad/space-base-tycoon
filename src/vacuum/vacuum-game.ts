@@ -51,7 +51,9 @@ export class VacuumGame {
   /** Add this to the Pixi stage. */
   readonly view = new Container()
   readonly camera = new Camera()
-  readonly floorView: FloorView
+  /** The level being played. `loadFloor` swaps in another. */
+  floor: FloorMap
+  floorView: FloorView
   readonly preview = new AreaPreview()
   readonly dock: Dock
   readonly effects: Effects
@@ -65,25 +67,25 @@ export class VacuumGame {
   isPinned = false
   /** What the selected robot would do at `anchor`. */
   plan: DeploymentPlan | null = null
+  /** Called after each deployment, so the session can count them. */
+  onDeploy: () => void = () => {}
+  /** Height in px of the HUD across the top of the screen; the level fits below it. */
+  hudHeight = 0
   private stars = new Graphics()
+  private screen: Size
 
   constructor(
-    readonly floor: FloorMap,
+    floor: FloorMap,
     screen: Size,
     art: ArtChoices,
     /** Values in [0, 1), like Math.random. Seed it for repeatable stars. */
     private readonly random: () => number = Math.random,
   ) {
-    this.floorView = new FloorView(floor)
-    const objectsIndex = this.floorView.view.getChildIndex(
-      this.floorView.objects,
-    )
-    // Shading goes over the floor and mess, under obstacles and robots;
-    // no-entry signs go over them.
-    this.floorView.view.addChildAt(this.preview.view, objectsIndex)
-    this.floorView.view.addChild(this.preview.marks)
+    this.floor = floor
+    this.screen = screen
+    this.floorView = this.mountFloorView()
     this.effects = new Effects(random)
-    this.camera.world.addChild(this.floorView.view, this.effects.view)
+    this.camera.world.addChild(this.effects.view)
     this.view.addChild(this.stars, this.camera.world)
     this.dock = new Dock(art, {
       select: (id) => this.select(id),
@@ -91,6 +93,25 @@ export class VacuumGame {
       deploy: () => this.deploy(),
     })
     this.resize(screen.width, screen.height)
+    this.updatePreview()
+  }
+
+  /**
+   * Starts over on another floor (a restart or the next level): robots,
+   * effects and the preview are cleared and the camera fits the new floor.
+   */
+  loadFloor(floor: FloorMap): void {
+    this.preview.view.removeFromParent()
+    this.preview.marks.removeFromParent()
+    // Robot views live in the floor view's objects, so they go with it.
+    this.floorView.view.destroy({ children: true })
+    this.bots = []
+    this.effects.clear()
+    this.floor = floor
+    this.floorView = this.mountFloorView()
+    this.anchor = null
+    this.isPinned = false
+    this.resize(this.screen.width, this.screen.height)
     this.updatePreview()
   }
 
@@ -124,6 +145,7 @@ export class VacuumGame {
     const view = new BotView(bot)
     this.floorView.objects.addChild(view.view)
     this.bots.push({ bot, view })
+    this.onDeploy()
     this.updatePreview()
   }
 
@@ -142,16 +164,31 @@ export class VacuumGame {
 
   /** Redraws the stars for the new screen size and fits the level to it again. */
   resize(width: number, height: number): void {
-    const screen = { width, height }
+    this.screen = { width, height }
     this.stars.destroy()
-    this.stars = makeStarfield(screen, this.random)
+    this.stars = makeStarfield(this.screen, this.random)
     this.view.addChildAt(this.stars, 0)
-    // Fit the level into the space above the dock.
+    // Fit the level into the space between the HUD and the dock.
     const dockHeight = this.dock.element.offsetHeight
     fitCameraToFloor(this.camera, this.floor, {
       width,
-      height: height - dockHeight,
+      height: height - dockHeight - this.hudHeight,
     })
+    this.camera.world.y += this.hudHeight
+  }
+
+  /**
+   * Draws `this.floor` behind the effects. The preview's shading goes over
+   * the floor and mess, under obstacles and robots; its no-entry signs go
+   * over them.
+   */
+  private mountFloorView(): FloorView {
+    const floorView = new FloorView(this.floor)
+    const objectsIndex = floorView.view.getChildIndex(floorView.objects)
+    floorView.view.addChildAt(this.preview.view, objectsIndex)
+    floorView.view.addChild(this.preview.marks)
+    this.camera.world.addChildAt(floorView.view, 0)
+    return floorView
   }
 
   /** Redraws a tile a robot just worked, with a puff, splash or sparkle, or lifts away what it removed. */
