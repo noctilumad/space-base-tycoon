@@ -8,17 +8,17 @@ import { Container, Graphics } from "pixi.js"
 import { Camera } from "../camera"
 import type { Point } from "../iso"
 import type { ArtChoices } from "./art/art-catalog"
+import { CleanerBot, type TileEvent } from "./bot"
 import { CLEANERS, type CleanerId } from "./cleaners"
 import {
-  applyCleaner,
   planDeployment,
-  sweepOrder,
   type DeploymentPlan,
   type Rotation,
 } from "./deployment"
 import type { FloorMap } from "./floor"
 import { Dock } from "./ui/dock"
 import { AreaPreview } from "./view/area-preview"
+import { BotView } from "./view/bot-view"
 import { fitCameraToFloor, type Size } from "./view/camera-fit"
 import { FloorView } from "./view/floor-view"
 
@@ -53,6 +53,8 @@ export class VacuumGame {
   readonly floorView: FloorView
   readonly preview = new AreaPreview()
   readonly dock: Dock
+  /** Robots out on the floor right now, with their views. */
+  bots: { bot: CleanerBot; view: BotView }[] = []
   selected: CleanerId = "vacuum"
   rotation: Rotation = 0
   /** The tile the player points at (hover or tap), or null. */
@@ -106,18 +108,30 @@ export class VacuumGame {
     this.updatePreview()
   }
 
-  /**
-   * Sends the selected robot to the previewed area when it would help.
-   * For now the whole sweep happens at once.
-   */
+  /** Sends the selected robot down to the previewed area, when it would help and one is free. */
   deploy(): void {
-    if (!this.plan?.isUseful) return
+    if (!this.plan?.isUseful || this.isAllOut(this.selected)) return
     const cleaner = CLEANERS[this.selected]
-    for (const tile of sweepOrder(this.plan.tiles.map((plan) => plan.tile))) {
-      applyCleaner(this.floor, cleaner, tile)
-      this.floorView.refreshTile(tile)
-    }
+    const tiles = this.plan.tiles.map((plan) => plan.tile)
+    const bot = new CleanerBot(cleaner, tiles, this.floor, (event) =>
+      this.showTileWork(event),
+    )
+    const view = new BotView(bot)
+    this.floorView.objects.addChild(view.view)
+    this.bots.push({ bot, view })
     this.updatePreview()
+  }
+
+  /** Moves robots on by `dtSeconds`. Call once per frame. */
+  update(dtSeconds: number): void {
+    for (const { bot, view } of this.bots) {
+      bot.update(dtSeconds)
+      view.update(dtSeconds)
+    }
+    const finished = this.bots.filter(({ bot }) => bot.phase === "done")
+    for (const { view } of finished) view.view.destroy()
+    this.bots = this.bots.filter(({ bot }) => bot.phase !== "done")
+    if (finished.length > 0) this.updatePreview()
   }
 
   /** Redraws the stars for the new screen size and fits the level to it again. */
@@ -134,16 +148,33 @@ export class VacuumGame {
     })
   }
 
+  /** Redraws a tile a robot just worked. */
+  private showTileWork({ tile, result }: TileEvent) {
+    if (result === "none") return
+    this.floorView.refreshTile(tile)
+    this.updatePreview()
+  }
+
+  /** True when every robot of this kind that may be out at once is out. */
+  private isAllOut(id: CleanerId): boolean {
+    const out = this.bots.filter(({ bot }) => bot.cleaner.id === id).length
+    return out >= CLEANERS[id].maxActive
+  }
+
   private updatePreview(): void {
     const cleaner = CLEANERS[this.selected]
     this.plan =
       this.anchor &&
       planDeployment(this.floor, cleaner, this.anchor, this.rotation)
     this.preview.show(this.plan)
+    const canDeploy = this.plan?.isUseful === true && !this.isAllOut(cleaner.id)
+    const busyHint = `Every ${cleaner.name} is out. Wait for one to beam back up`
+    const hint = this.plan?.isUseful && !canDeploy ? busyHint : this.plan?.hint
     this.dock.update({
       selected: this.selected,
-      hint: this.plan ? this.plan.hint : POINT_AT_FLOOR_HINT,
-      canDeploy: this.isPinned && this.plan?.isUseful === true,
+      hint: this.plan ? (hint ?? null) : POINT_AT_FLOOR_HINT,
+      canDeploy: this.isPinned && canDeploy,
+      robotsOut: this.bots.map(({ bot }) => bot.cleaner.id),
     })
   }
 }

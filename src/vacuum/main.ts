@@ -28,5 +28,8 @@ import { BACKGROUND_COLOR, GAME_TITLE, VacuumGame } from "./vacuum-game"
   // Refit now that the dock's height is known.
   game.resize(app.screen.width, app.screen.height)
   new VacuumInput(game).bind(app.canvas)
+  app.ticker.add((time) => game.update(time.deltaMS / 1_000))
+  // Dev-only handle for capture scripts that step frames by hand.
+  if (import.meta.env.DEV) Object.assign(window, { vacuum: { app, game } })
   app.renderer.on("resize", (width, height) => game.resize(width, height))
 })()

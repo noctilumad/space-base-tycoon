@@ -32,6 +32,7 @@ describe("VacuumInput", () => {
     input.pointerMove(at(4, 1).x, at(4, 1).y, "mouse")
     expect(game.anchor).toEqual({ x: 4, y: 1 })
     tap(4, 1, "mouse")
+    game.update(10)
     expect(game.floor.topLayer({ x: 4, y: 1 })?.passes).toBe(2)
   })
 
@@ -44,6 +45,7 @@ describe("VacuumInput", () => {
     expect([game.anchor, game.isPinned]).toEqual([{ x: 5, y: 1 }, true])
     expect(game.floor.topLayer({ x: 5, y: 1 })?.kind).toBe("dust")
     tap(5, 1, "touch")
+    game.update(10)
     expect(game.floor.topLayer({ x: 5, y: 1 })?.kind).toBe("scuff")
   })
 
@@ -56,6 +58,7 @@ describe("VacuumInput", () => {
     input.pointerMove(start.x + 40, start.y, "mouse")
     input.pointerUp(start.x + 40, start.y, "mouse")
     input.pointerUp(start.x + 40, start.y, "mouse")
+    game.update(10)
     expect(game.camera.world.x).toBe(before + 40)
     expect(game.floor.topLayer({ x: 4, y: 1 })?.passes).toBe(3)
   })
