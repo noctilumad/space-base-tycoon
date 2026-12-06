@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { MAP_SEED, MAP_SIZE } from "./constants/game"
 import { Habitat } from "./entities/placeables/habitat"
 import { Radar } from "./entities/placeables/radar"
 import { generateMap, TileMap } from "./map"
@@ -152,6 +153,17 @@ describe("generateMap", () => {
     const regolith = map.tiles.filter((t) => t.terrain === "regolith")
     expect(regolith.length).toBeGreaterThan(0)
     expect(regolith.every((t) => t.building?.type === "habitat")).toBe(true)
+  })
+
+  it("leaves room for both robots at the center of the default map", () => {
+    // Game starts the robots side by side at the center of this map.
+    const middle = Math.floor(MAP_SIZE / 2)
+    const map = generateMap(MAP_SIZE, MAP_SIZE, MAP_SEED, {
+      x: middle,
+      y: middle,
+    })
+    expect(map.isWalkable(middle, middle)).toBe(true)
+    expect(map.isWalkable(middle + 1, middle)).toBe(true)
   })
 
   it("places nothing when the whole map is reserved", () => {
