@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32" viewBox="0 0 64 32">
+  <!-- a four-point twinkle with a small sister star -->
+  <path d="M32,2 Q33.5,14 44,16 Q33.5,18 32,30 Q30.5,18 20,16 Q30.5,14 32,2 Z" fill="#fff8e6" stroke="#e9b23f" stroke-width="1"/>
+  <path d="M46,4 Q46.6,8 50,8.5 Q46.6,9 46,13 Q45.4,9 42,8.5 Q45.4,8 46,4 Z" fill="#fff8e6" stroke="#e9b23f" stroke-width="1"/>
+</svg>
