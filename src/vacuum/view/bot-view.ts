@@ -8,6 +8,12 @@ import { gridToWorld } from "../../iso"
 import { makeArtSprite } from "../art/load-art"
 import { DROP_SECONDS, LEAVE_SECONDS, type CleanerBot } from "../bot"
 
+/**
+ * Robots are drawn at this share of their art's size (48×56), so they sit
+ * on a 64×32 tile without towering over it. Their shadow, bounce and beam
+ * scale with them.
+ */
+export const BOT_SCALE = 0.8
 /** How far above its tile (world px) a robot starts its fall and ends its beam-up. */
 export const DROP_HEIGHT = 260
 /** Height of the landing bounce, in world px. */
@@ -43,6 +49,7 @@ export class BotView {
   constructor(private readonly bot: CleanerBot) {
     this.sprite = makeArtSprite(bot.cleaner.id, "idle")
     this.view.addChild(this.beam, this.shadow, this.sprite)
+    this.view.scale.set(BOT_SCALE)
     this.update(0)
   }
 
