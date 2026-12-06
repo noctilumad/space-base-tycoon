@@ -24,7 +24,8 @@ export type DockState = {
   robotsOut: CleanerId[]
 }
 
-function element<K extends keyof HTMLElementTagNameMap>(
+/** A new element with a class and, optionally, text. */
+export function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   className: string,
   text = "",
