@@ -1,10 +1,21 @@
 /**
- * Space Sweep's game object: holds the level's floor and wires it to the
+ * Space Sweep's game object: holds the level's floor and the player's
+ * choices (robot, rotation, the tile they point at) and wires them to the
  * views. `main.ts` only creates the Pixi Application and adds `view` to it.
  */
 import { Container, Graphics } from "pixi.js"
 import { Camera } from "../camera"
+import type { Point } from "../iso"
+import { CLEANERS, type CleanerId } from "./cleaners"
+import {
+  applyCleaner,
+  planDeployment,
+  sweepOrder,
+  type DeploymentPlan,
+  type Rotation,
+} from "./deployment"
 import type { FloorMap } from "./floor"
+import { AreaPreview } from "./view/area-preview"
 import { fitCameraToFloor, type Size } from "./view/camera-fit"
 import { FloorView } from "./view/floor-view"
 
@@ -34,6 +45,15 @@ export class VacuumGame {
   readonly view = new Container()
   readonly camera = new Camera()
   readonly floorView: FloorView
+  readonly preview = new AreaPreview()
+  selected: CleanerId = "vacuum"
+  rotation: Rotation = 0
+  /** The tile the player points at (hover or tap), or null. */
+  anchor: Point | null = null
+  /** True when the preview was pinned by a tap, so it stays until tapped again. */
+  isPinned = false
+  /** What the selected robot would do at `anchor`. */
+  plan: DeploymentPlan | null = null
   private stars = new Graphics()
 
   constructor(
@@ -43,9 +63,48 @@ export class VacuumGame {
     private readonly random: () => number = Math.random,
   ) {
     this.floorView = new FloorView(floor)
+    const objectsIndex = this.floorView.view.getChildIndex(
+      this.floorView.objects,
+    )
+    // Shading goes over the floor and mess, under obstacles and robots.
+    this.floorView.view.addChildAt(this.preview.view, objectsIndex)
     this.camera.world.addChild(this.floorView.view)
     this.view.addChild(this.stars, this.camera.world)
     this.resize(screen.width, screen.height)
+    this.updatePreview()
+  }
+
+  select(id: CleanerId): void {
+    this.selected = id
+    this.updatePreview()
+  }
+
+  /** Turns strip-shaped robots a quarter turn. */
+  rotate(): void {
+    this.rotation = this.rotation === 0 ? 1 : 0
+    this.updatePreview()
+  }
+
+  /** Previews the selected robot at `tile`; null or a tile off the map clears it. */
+  pointAt(tile: Point | null, isPinned: boolean): void {
+    const isOnMap = tile !== null && this.floor.isInBounds(tile)
+    this.anchor = isOnMap ? tile : null
+    this.isPinned = isOnMap && isPinned
+    this.updatePreview()
+  }
+
+  /**
+   * Sends the selected robot to the previewed area when it would help.
+   * For now the whole sweep happens at once.
+   */
+  deploy(): void {
+    if (!this.plan?.isUseful) return
+    const cleaner = CLEANERS[this.selected]
+    for (const tile of sweepOrder(this.plan.tiles.map((plan) => plan.tile))) {
+      applyCleaner(this.floor, cleaner, tile)
+      this.floorView.refreshTile(tile)
+    }
+    this.updatePreview()
   }
 
   /** Redraws the stars for the new screen size and fits the level to it again. */
@@ -55,5 +114,13 @@ export class VacuumGame {
     this.stars = makeStarfield(screen, this.random)
     this.view.addChildAt(this.stars, 0)
     fitCameraToFloor(this.camera, this.floor, screen)
+  }
+
+  private updatePreview(): void {
+    const cleaner = CLEANERS[this.selected]
+    this.plan =
+      this.anchor &&
+      planDeployment(this.floor, cleaner, this.anchor, this.rotation)
+    this.preview.show(this.plan)
   }
 }
