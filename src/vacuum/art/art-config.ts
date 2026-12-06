@@ -10,5 +10,9 @@ import type { ArtChoices } from "./art-catalog"
  */
 export const ART_CONFIG: ArtChoices = {
   floor: "checker-tangerine",
+  dust: "drift",
+  goo: "slime-green",
   sparkle: "star",
+  toy: "classic",
+  boulder: "moon-rock",
 }

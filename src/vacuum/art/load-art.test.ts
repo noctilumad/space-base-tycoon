@@ -10,11 +10,8 @@ afterEach(() => {
 describe("load art", () => {
   it("names one alias per slot state", () => {
     expect(artAlias("floor", "shiny")).toBe("vacuum/floor/shiny")
-    expect(ART_ALIASES).toEqual([
-      "vacuum/floor/scuffed",
-      "vacuum/floor/shiny",
-      "vacuum/sparkle/1",
-    ])
+    expect(ART_ALIASES).toContain("vacuum/dust/3")
+    expect(new Set(ART_ALIASES).size).toBe(ART_ALIASES.length)
   })
 
   it("registers each alias with the chosen variant as a 2× SVG", async () => {

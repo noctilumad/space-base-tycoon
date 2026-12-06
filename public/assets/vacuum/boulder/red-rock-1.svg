@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="48" viewBox="0 0 64 48">
+  <!-- a red Mars rock -->
+  <ellipse cx="32" cy="32" rx="17" ry="5" fill="#000" opacity="0.3"/>
+  <g stroke="#2b1d14" stroke-width="1" stroke-linejoin="round">
+  <path d="M16,31 L15,22 L21,13 L31,9 L42,12 L48,21 L47,30 L38,35 L25,35 Z" fill="#a9512d"/>
+  <path d="M21,13 L31,9 L42,12 L37,17 L26,18 Z" fill="#cf7a4e"/>
+  <path d="M47,30 L38,35 L25,35 L30,30 L42,28 Z" fill="#6e3119"/>
+  <ellipse cx="25" cy="24" rx="3.5" ry="2" fill="#6e3119"/>
+  <ellipse cx="39" cy="22" rx="2.5" ry="1.5" fill="#6e3119"/>
+  </g>
+</svg>

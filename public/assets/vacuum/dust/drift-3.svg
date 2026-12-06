@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32" viewBox="0 0 64 32">
+  <!-- a thick drift covering the tile -->
+  <path d="M32,2 Q42,5 60,16 Q46,23 32,30 Q20,25 4,16 Q18,7 32,2 Z" fill="#a39daa" stroke="#6f6878" stroke-width="1"/>
+  <path d="M15,17 Q24,8 38,10 Q48,12 47,17 Q36,21 15,17 Z" fill="#dcd8e2"/>
+  <path d="M20,20 q10,3 22,0 M26,7 q6,-1 10,1" fill="none" stroke="#6f6878" stroke-width="1" stroke-linecap="round"/>
+  <path d="M24,13 h1 M40,13 h1 M12,17 h1 M33,25 h1 M51,17 h1" stroke="#6f6878" stroke-width="1" stroke-linecap="round"/>
+</svg>
