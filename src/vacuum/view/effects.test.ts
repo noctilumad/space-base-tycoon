@@ -54,6 +54,15 @@ describe("Effects", () => {
     expect(beam.getLocalBounds().height).toBeGreaterThan(200)
   })
 
+  it("clears every effect still playing", () => {
+    const effects = new Effects(Math.random)
+    effects.puff({ x: 0, y: 0 })
+    const [cloud] = effects.view.children
+    effects.clear()
+    effects.update(0.1)
+    expect([effects.view.children, cloud.destroyed]).toEqual([[], true])
+  })
+
   it("sparkles on a polished tile, swelling as it fades", () => {
     const effects = new Effects(Math.random)
     effects.sparkle({ x: 10, y: 20 })

@@ -88,6 +88,12 @@ export class Effects {
     this.add(lifted, at, { x: 0, y: -40 }, LIFT_PULL, LIFT_SECONDS, -0.3)
   }
 
+  /** Stops and removes every effect still playing. */
+  clear(): void {
+    for (const { view } of this.particles) view.destroy({ children: true })
+    this.particles = []
+  }
+
   update(dtSeconds: number): void {
     for (const particle of this.particles) {
       const { view, velocity } = particle
