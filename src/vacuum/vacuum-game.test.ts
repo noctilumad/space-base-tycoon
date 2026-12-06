@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
+import { tileToWorld } from "../iso"
 import { seededRandom } from "../utils/random"
 import { DROP_SECONDS } from "./bot"
 import { ART_CONFIG } from "./art/art-config"
@@ -24,7 +25,7 @@ describe("VacuumGame", () => {
     const [stars, world] = game.view.children
     expect(stars.getLocalBounds().width).toBeGreaterThan(1000)
     expect(world).toBe(game.camera.world)
-    expect(world.children).toEqual([game.floorView.view])
+    expect(world.children).toEqual([game.floorView.view, game.effects.view])
     // Shading goes over the floor, under obstacles and robots.
     const layers = game.floorView.view.children.slice(-2)
     expect(layers).toEqual([game.preview.view, game.floorView.objects])
@@ -66,9 +67,11 @@ describe("VacuumGame", () => {
     expect(view.view.parent).toBe(game.floorView.objects)
     expect(game.dock.element.textContent).toContain("1/2 out")
     const floor = game.floor
-    game.update(DROP_SECONDS + 0.01)
+    game.update(DROP_SECONDS)
+    game.update(0.01)
     expect(floor.topLayer({ x: 4, y: 1 })).toEqual({ kind: "dust", passes: 2 })
     expect(floor.topLayer({ x: 5, y: 1 })?.kind).toBe("dust")
+    expect(game.effects.view.children).toHaveLength(6) // a dust puff
     game.update(10)
     expect([bot.phase, game.bots, view.view.destroyed]).toEqual([
       "done",
@@ -108,5 +111,22 @@ describe("VacuumGame", () => {
       "Every Space Buffer is out. Wait for one to beam back up",
     )
     expect(game.dock.element.textContent).toContain("1/1 out")
+  })
+
+  it("splashes where it mops and sparkles where a tile turns shiny", () => {
+    const game = newGame()
+    const splash = vi.spyOn(game.effects, "splash")
+    const sparkle = vi.spyOn(game.effects, "sparkle")
+    game.select("mop")
+    game.rotate()
+    game.pointAt({ x: 6, y: 2 }, false)
+    game.deploy()
+    game.select("polisher")
+    game.pointAt({ x: 6, y: 4 }, false)
+    game.deploy()
+    game.update(DROP_SECONDS + 0.01)
+    expect(sparkle).toHaveBeenCalledWith(tileToWorld(5, 3))
+    game.update(1)
+    expect(splash).toHaveBeenCalledWith(tileToWorld(6, 2))
   })
 })
