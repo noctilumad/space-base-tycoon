@@ -11,8 +11,9 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
-      // The game, plus the scene sandbox for viewing features in isolation.
-      input: ["index.html", "sandbox.html"],
+      // The game, the scene sandbox for viewing features in isolation, and
+      // the Space Sweep art gallery for choosing art variants.
+      input: ["index.html", "sandbox.html", "art-gallery.html"],
     },
   },
   test: {
@@ -28,6 +29,7 @@ export default defineConfig({
         "src/**/*.test.ts",
         "src/main.ts",
         "src/sandbox/main.ts",
+        "src/vacuum/art/gallery-main.ts",
         "src/vite-env.d.ts",
         // Shared test helpers, not game code.
         "src/testing/**",
