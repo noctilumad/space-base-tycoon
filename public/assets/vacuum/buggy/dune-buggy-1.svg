@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="96" viewBox="0 0 128 96">
+  <!-- an avocado moon dune buggy with racing stripes, a chrome roll bar and fat tires -->
+  <ellipse cx="64" cy="66" rx="52" ry="17" fill="#000" opacity="0.3"/>
+  <g stroke="#2b1d14" stroke-width="1" stroke-linejoin="round">
+  <ellipse cx="44" cy="56" rx="10" ry="11" fill="#3a2a20"/><ellipse cx="102" cy="56" rx="10" ry="11" fill="#3a2a20"/>
+  <path d="M56,42 L59,20 Q60,16 64,16 H80 Q84,16 85,20 L88,42 H84 L81,21 Q80,19 78,19 H66 Q64,19 63,21 L60,42 Z" fill="#c9d1d6"/>
+  <path d="M50,44 V32 Q50,28 54,28 H62 V44 Z M68,44 V32 Q68,28 72,28 H80 V44 Z" fill="#f4e4c1"/>
+  <path d="M112,32 V12" fill="none"/>
+  <circle cx="112" cy="11" r="2.5" fill="#e8772e"/>
+  <path d="M12,64 Q10,50 24,47 L42,44 Q52,42 64,42 H92 Q104,42 112,46 L118,50 Q122,56 116,64 Z" fill="#7a8b3a"/>
+  <path d="M16,54 H117 M15,58 H119" fill="none" stroke="#e9b23f" stroke-width="2"/>
+  <path d="M15,56 H118" fill="none" stroke="#e8772e" stroke-width="2"/>
+  <path d="M16,64 Q16,52 30,52 Q44,52 44,64 Z M76,64 Q76,52 90,52 Q104,52 104,64 Z" fill="#5d6b2b"/>
+  <circle cx="114" cy="48" r="3" fill="#e9b23f"/>
+  <ellipse cx="30" cy="70" rx="12" ry="13" fill="#3a2a20"/><ellipse cx="90" cy="70" rx="12" ry="13" fill="#3a2a20"/>
+  <ellipse cx="30" cy="70" rx="6" ry="6.5" fill="#c9d1d6"/><ellipse cx="90" cy="70" rx="6" ry="6.5" fill="#c9d1d6"/>
+  <circle cx="30" cy="70" r="2" fill="#e8772e"/><circle cx="90" cy="70" r="2" fill="#e8772e"/>
+  </g>
+  <path d="M28,49 q6,-3 14,-3" fill="none" stroke="#b5c46a" stroke-width="1.5" stroke-linecap="round"/>
+</svg>

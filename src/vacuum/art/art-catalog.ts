@@ -30,6 +30,17 @@ const ON_TILE = {
   size: { width: 64, height: 48 },
 } as const
 
+/**
+ * The moon buggy covers a 2×2 block of tiles: its canvas is the 128×64
+ * diamond of that block plus 32px of headroom. The renderer places it at the
+ * **center of the obstacle's footprint** (the corner the four tiles share),
+ * not at its origin tile.
+ */
+const ON_TWO_BY_TWO = {
+  anchor: { x: 0.5, y: 64 / 96 },
+  size: { width: 128, height: 96 },
+} as const
+
 /** Robots, anchored at the ground point under them. */
 const ROBOT = {
   states: ["idle"],
@@ -63,6 +74,23 @@ export const ART_CATALOG = {
   claw: { variants: ["arcade-claw", "arm-rover"], ...ROBOT },
   gravLift: { variants: ["saucer", "crane"], ...ROBOT },
   polisher: { variants: ["floor-buffer", "disc-bot"], ...ROBOT },
+  cereal: {
+    states: ["1"],
+    variants: ["alien-loops", "star-puffs"],
+    ...FLAT_TILE,
+  },
+  /** Milk puddles: `1` is a small puddle (1 pass left), `2` a big one. */
+  milk: { states: ["1", "2"], variants: ["cream", "moon-blue"], ...FLAT_TILE },
+  grit: {
+    states: ["1", "2"],
+    variants: ["gravel", "crystal-shards"],
+    ...FLAT_TILE,
+  },
+  buggy: {
+    states: ["1"],
+    variants: ["lunar-rover", "dune-buggy"],
+    ...ON_TWO_BY_TWO,
+  },
 } as const satisfies Record<string, SlotDef>
 
 export type ArtSlot = keyof typeof ART_CATALOG
