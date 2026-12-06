@@ -6,10 +6,9 @@ import { BACKGROUND_COLOR } from "./constants/color"
 import { Game } from "./game"
 import { mountAudioPanel } from "./ui/audioPanel"
 
-;
 import { MAP_SEED, MAP_SIZE } from "./constants/game"
 
-(async () => {
+;(async () => {
   const app = new Application()
   await app.init({
     background: BACKGROUND_COLOR,

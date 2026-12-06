@@ -19,6 +19,7 @@ audio = computing those two numbers from where the emitter is on screen.
 4. Horizontal offset → pan, capped around ±0.7 (never one ear only).
 
 Why screen space:
+
 - Zoom works automatically — zooming out pulls distant units on screen.
 - Isometric projection is already handled.
 - Sounds just off the edge stay faintly audible, hinting at nearby activity.
