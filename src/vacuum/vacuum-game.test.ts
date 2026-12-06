@@ -1,19 +1,25 @@
 import { describe, expect, it } from "vitest"
 import { seededRandom } from "../utils/random"
+import { ART_CONFIG } from "./art/art-config"
 import { LEVEL_1 } from "./levels/level-1"
 import { parseLevel } from "./levels/level-format"
-import { VacuumGame } from "./vacuum-game"
+import { POINT_AT_FLOOR_HINT, VacuumGame } from "./vacuum-game"
 
 function newGame() {
   const screen = { width: 1280, height: 800 }
-  return new VacuumGame(parseLevel(LEVEL_1), screen)
+  return new VacuumGame(parseLevel(LEVEL_1), screen, ART_CONFIG)
+}
+
+function clickDock(game: VacuumGame, text: string) {
+  const buttons = [...game.dock.element.querySelectorAll("button")]
+  buttons.find((button) => button.textContent?.includes(text))?.click()
 }
 
 describe("VacuumGame", () => {
   it("shows the level in front of the stars", () => {
     const screen = { width: 1280, height: 800 }
     const floor = parseLevel(LEVEL_1)
-    const game = new VacuumGame(floor, screen, seededRandom(1))
+    const game = new VacuumGame(floor, screen, ART_CONFIG, seededRandom(1))
     const [stars, world] = game.view.children
     expect(stars.getLocalBounds().width).toBeGreaterThan(1000)
     expect(world).toBe(game.camera.world)
@@ -35,8 +41,8 @@ describe("VacuumGame", () => {
 
   it("plans the selected robot where the player points", () => {
     const game = newGame()
-    game.select("shopVac")
-    game.rotate()
+    clickDock(game, "Grit Gulper")
+    clickDock(game, "Rotate")
     game.pointAt({ x: 4, y: 1 }, true)
     expect(game.plan?.tiles.map(({ tile }) => tile)).toEqual([
       { x: 3, y: 1 },
@@ -54,7 +60,7 @@ describe("VacuumGame", () => {
   it("deploys a useful plan over the whole area at once", () => {
     const game = newGame()
     game.pointAt({ x: 4, y: 1 }, true)
-    game.deploy()
+    clickDock(game, "Deploy")
     const floor = game.floor
     expect(floor.topLayer({ x: 4, y: 1 })).toEqual({ kind: "dust", passes: 2 })
     expect(floor.topLayer({ x: 5, y: 1 })?.kind).toBe("scuff")
@@ -69,9 +75,12 @@ describe("VacuumGame", () => {
     game.pointAt({ x: 4, y: 1 }, false)
     game.deploy()
     expect(game.floor.topLayer({ x: 4, y: 1 })?.kind).toBe("dust")
-    expect(game.plan?.hint).toBe("Use the Dust Buster on the dust first")
+    expect(game.dock.element.textContent).toContain(
+      "Use the Dust Buster on the dust first",
+    )
     game.pointAt(null, false)
     game.deploy()
     expect(game.plan).toBeNull()
+    expect(game.dock.element.textContent).toContain(POINT_AT_FLOOR_HINT)
   })
 })

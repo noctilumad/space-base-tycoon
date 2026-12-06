@@ -19,10 +19,14 @@ import { BACKGROUND_COLOR, GAME_TITLE, VacuumGame } from "./vacuum-game"
   })
   document.getElementById("pixi-container")!.appendChild(app.canvas)
 
-  await loadArt(resolveArtChoices(ART_CONFIG, location.search))
+  const art = resolveArtChoices(ART_CONFIG, location.search)
+  await loadArt(art)
 
-  const game = new VacuumGame(parseLevel(LEVEL_1), app.screen)
+  const game = new VacuumGame(parseLevel(LEVEL_1), app.screen, art)
   app.stage.addChild(game.view)
+  document.body.append(game.dock.element)
+  // Refit now that the dock's height is known.
+  game.resize(app.screen.width, app.screen.height)
   new VacuumInput(game).bind(app.canvas)
   app.renderer.on("resize", (width, height) => game.resize(width, height))
 })()

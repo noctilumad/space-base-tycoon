@@ -10,6 +10,81 @@
         margin: 0;
         overflow: hidden;
         background: #1b1430;
+        color: #f4e4c1;
+        font:
+          14px system-ui,
+          sans-serif;
+      }
+      canvas {
+        touch-action: none;
+      }
+      .dock {
+        position: fixed;
+        inset: auto 0 0 0;
+        padding: 4px 8px 8px;
+        background: #2a2040;
+        border-top: 2px solid #5a3a26;
+      }
+      .dock-bar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 48px;
+        margin-bottom: 6px;
+      }
+      .dock-hint {
+        flex: 1;
+        margin: 0;
+        overflow: hidden;
+        color: #e9b23f;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .dock-row {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+      }
+      .dock button {
+        flex: none;
+        display: grid;
+        grid-template-columns: auto auto auto;
+        text-align: left;
+        align-items: center;
+        gap: 0 6px;
+        min-height: 56px;
+        padding: 4px 10px;
+        border: 2px solid #5a3a26;
+        border-radius: 10px;
+        background: #3a2d55;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      .dock button[aria-pressed="true"] {
+        border-color: #e8772e;
+        background: #5a3a26;
+      }
+      .dock button[hidden] {
+        display: none;
+      }
+      .dock-icon {
+        grid-row: span 2;
+        width: 36px;
+      }
+      .dock-name {
+        grid-column: span 2;
+      }
+      .dock-area,
+      .dock-key {
+        font-size: 12px;
+        opacity: 0.8;
+      }
+      .dock .dock-action {
+        display: block;
+        min-height: 48px;
+        background: #2f8f8a;
+        font-weight: bold;
       }
     </style>
   </head>
