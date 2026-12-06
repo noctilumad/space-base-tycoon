@@ -18,15 +18,21 @@ describe("mess art", () => {
     expect(noLower?.label).toBe("vacuum/dust/1")
   })
 
-  it("stands in tinted art for mess without its own art, none for scuff", () => {
-    const milk = makeMessSprite({ kind: "milk", passes: 1 })
-    expect([milk?.label, milk?.tint]).toEqual(["vacuum/goo/1", 0xf4e4c1])
+  it("draws level 2's cereal, milk and grit with their own art, nothing for scuff", () => {
+    const labels = (["cereal", "milk", "grit"] as const).map(
+      (kind) => makeMessSprite({ kind, passes: 2 })?.label,
+    )
+    expect(labels).toEqual([
+      "vacuum/cereal/1",
+      "vacuum/milk/2",
+      "vacuum/grit/2",
+    ])
     expect(makeMessSprite({ kind: "scuff", passes: 1 })).toBeNull()
   })
 
-  it("cycles toy looks by id, and draws nothing for obstacles without art", () => {
+  it("cycles toy looks by id, and draws the boulder and the buggy", () => {
     const label = (kind: ObstacleKind, id: number) =>
-      makeObstacleSprite({ id, kind, tiles: [] })?.label
+      makeObstacleSprite({ id, kind, tiles: [] }).label
     expect([1, 2, 3, 4].map((id) => label("toy", id))).toEqual([
       "vacuum/toy/a",
       "vacuum/toy/b",
@@ -34,6 +40,6 @@ describe("mess art", () => {
       "vacuum/toy/a",
     ])
     expect(label("boulder", 1)).toBe("vacuum/boulder/1")
-    expect(label("buggy", 1)).toBeUndefined()
+    expect(label("buggy", 1)).toBe("vacuum/buggy/1")
   })
 })
