@@ -5,9 +5,11 @@
  * Touch: the first tap pins a preview, tapping the same tile again deploys
  * (the dock also shows a Deploy button). Dragging pans the map on both and
  * never deploys. Two fingers pinch to zoom and pan together; the mouse wheel
- * zooms at the cursor. Keys: 1-6 pick a robot, R rotates, Escape clears.
+ * zooms at the cursor. Keys: 1-6 pick a robot, R rotates, Escape clears,
+ * M mutes.
  */
 import type { Point } from "../iso"
+import { sound as defaultSound, type SoundPlayer } from "../sound"
 import { CLEANER_ORDER, CLEANERS } from "./cleaners"
 import type { VacuumGame } from "./vacuum-game"
 
@@ -35,7 +37,10 @@ export class VacuumInput {
   /** True once the pointers that are down panned or pinched: lifting them won't tap. */
   private isGesture = false
 
-  constructor(private readonly game: VacuumGame) {}
+  constructor(
+    private readonly game: VacuumGame,
+    private readonly sound: SoundPlayer = defaultSound,
+  ) {}
 
   pointerDown({ pointerId, clientX, clientY }: PointerInput): void {
     this.pointers.set(pointerId, { x: clientX, y: clientY })
@@ -80,10 +85,16 @@ export class VacuumInput {
     const id = CLEANER_ORDER.find((each) => CLEANERS[each].hotkey === key)
     if (id) this.game.select(id)
     else if (key.toLowerCase() === "r") this.game.rotate()
+    else if (key.toLowerCase() === "m") this.sound.settings.toggleMute()
     else if (key === "Escape") this.game.pointAt(null, false)
   }
 
-  /** Listens to pointer and wheel events on the map's canvas and keys on the window. */
+  /**
+   * Listens to pointer and wheel events on the map's canvas and keys on the
+   * window. The first tap, click or key press anywhere also unlocks audio
+   * (phones only allow that from a finished tap, so it listens to pointerup),
+   * and audio pauses while the page is hidden.
+   */
   bind(canvas: HTMLElement): void {
     canvas.addEventListener("pointerdown", (event) => {
       canvas.setPointerCapture(event.pointerId)
@@ -102,7 +113,14 @@ export class VacuumInput {
       },
       { passive: false },
     )
-    window.addEventListener("keydown", (event) => this.keyDown(event.key))
+    window.addEventListener("pointerup", () => void this.sound.unlock())
+    window.addEventListener("keydown", (event) => {
+      void this.sound.unlock()
+      this.keyDown(event.key)
+    })
+    document.addEventListener("visibilitychange", () =>
+      this.sound.setPaused(document.hidden),
+    )
   }
 
   /** Drops a pointer; true when lifting it is a tap (it never panned or pinched). */

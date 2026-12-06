@@ -1,6 +1,7 @@
 // Entry point for vacuum.html: only creates the Pixi Application, loads the
 // art and starts the game. Keep logic in vacuum-game.ts so it stays testable.
 import { Application } from "pixi.js"
+import { sound } from "../sound"
 import { resolveArtChoices } from "./art/art-choices"
 import { ART_CONFIG } from "./art/art-config"
 import { loadArt } from "./art/load-art"
@@ -8,6 +9,7 @@ import { BestStars } from "./best-stars"
 import { Campaign } from "./campaign"
 import { VacuumInput } from "./input"
 import { LEVELS } from "./levels/level-list"
+import { makeMuteButton } from "./ui/mute-button"
 import { BACKGROUND_COLOR } from "./vacuum-game"
 
 ;(async () => {
@@ -35,6 +37,7 @@ import { BACKGROUND_COLOR } from "./vacuum-game"
   })
   const { game } = campaign
   app.stage.addChild(game.view)
+  campaign.hud.element.append(makeMuteButton(sound.settings))
   // Refit now that the HUD's and the dock's heights are known.
   campaign.resize(app.screen.width, app.screen.height)
   new VacuumInput(game).bind(app.canvas)

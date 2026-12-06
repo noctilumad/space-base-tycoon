@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
+import { AudioSettings } from "../audioSettings"
 import { tileToWorld } from "../iso"
+import { SoundPlayer } from "../sound"
 import { ART_CONFIG } from "./art/art-config"
 import {
   DRAG_THRESHOLD,
@@ -28,7 +30,11 @@ function setup() {
     { width: 1280, height: 800 },
     ART_CONFIG,
   )
-  const input = new VacuumInput(game)
+  const sound = new SoundPlayer(
+    () => Promise.reject(new Error("no audio in tests")),
+    new AudioSettings(null),
+  )
+  const input = new VacuumInput(game, sound)
   /** Screen position of a tile's center. */
   const at = (x: number, y: number) => {
     const world = tileToWorld(x, y)
@@ -39,7 +45,7 @@ function setup() {
     input.pointerDown(pointer(1, p.x, p.y))
     input.pointerUp(pointer(1, p.x, p.y, pointerType))
   }
-  return { game, input, at, tap }
+  return { game, input, sound, at, tap }
 }
 
 describe("VacuumInput", () => {
@@ -118,20 +124,24 @@ describe("VacuumInput", () => {
     expect(game.camera.zoom).toBeCloseTo(game.fitZoom * MIN_ZOOM_SHARE)
   })
 
-  it("picks robots with 1-6, rotates with R and clears with Escape", () => {
-    const { game, input, tap } = setup()
+  it("picks robots with 1-6, rotates with R, mutes with M and clears with Escape", () => {
+    const { game, input, sound, tap } = setup()
     input.keyDown("3")
     input.keyDown("R")
     tap(4, 2, "touch")
     expect(game.selected).toBe("mop")
     expect(game.rotation).toBe(1)
+    input.keyDown("m")
+    expect(sound.settings.muted).toBe(true)
     input.keyDown("Escape")
     input.keyDown("x")
     expect(game.anchor).toBeNull()
   })
 
-  it("listens to the canvas and the window", () => {
-    const { game, input, at } = setup()
+  it("listens to the canvas and the window, and unlocks audio", () => {
+    const { game, input, sound, at } = setup()
+    const unlock = vi.spyOn(sound, "unlock")
+    const setPaused = vi.spyOn(sound, "setPaused")
     const canvas = document.createElement("canvas")
     canvas.setPointerCapture = vi.fn()
     input.bind(canvas)
@@ -147,6 +157,8 @@ describe("VacuumInput", () => {
     dispatch("pointermove")
     dispatch("pointerup")
     expect(game.isPinned).toBe(true)
+    window.dispatchEvent(new MouseEvent("pointerup"))
+    expect(unlock).toHaveBeenCalled()
     dispatch("pointerdown")
     dispatch("pointercancel")
     dispatch("pointerup")
@@ -162,5 +174,7 @@ describe("VacuumInput", () => {
 
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "6" }))
     expect(game.selected).toBe("polisher")
+    document.dispatchEvent(new Event("visibilitychange"))
+    expect(setPaused).toHaveBeenCalledWith(false)
   })
 })
