@@ -26,9 +26,14 @@ describe("VacuumGame", () => {
     expect(stars.getLocalBounds().width).toBeGreaterThan(1000)
     expect(world).toBe(game.camera.world)
     expect(world.children).toEqual([game.floorView.view, game.effects.view])
-    // Shading goes over the floor, under obstacles and robots.
-    const layers = game.floorView.view.children.slice(-2)
-    expect(layers).toEqual([game.preview.view, game.floorView.objects])
+    // Shading goes over the floor, under obstacles and robots; no-entry
+    // signs go over them.
+    const layers = game.floorView.view.children.slice(-3)
+    expect(layers).toEqual([
+      game.preview.view,
+      game.floorView.objects,
+      game.preview.marks,
+    ])
   })
 
   it("refits the level and redraws the stars on resize", () => {
@@ -111,6 +116,25 @@ describe("VacuumGame", () => {
       "Every Space Buffer is out. Wait for one to beam back up",
     )
     expect(game.dock.element.textContent).toContain("1/1 out")
+  })
+
+  it("lifts toys away, and boulders in a tractor beam", () => {
+    const game = newGame()
+    const lift = vi.spyOn(game.effects, "lift")
+    const [toy] = game.floorView.objects.children
+    game.select("claw")
+    game.pointAt({ x: 1, y: 1 }, false)
+    game.deploy()
+    game.select("gravLift")
+    game.pointAt({ x: 1, y: 3 }, false)
+    game.deploy()
+    game.update(DROP_SECONDS + 0.01)
+    expect(lift).toHaveBeenCalledWith(toy, false)
+    expect(game.effects.view.children).toHaveLength(2)
+    expect(lift.mock.calls[1]).toEqual([
+      expect.objectContaining({ label: "vacuum/boulder/1" }),
+      true,
+    ])
   })
 
   it("splashes where it mops and sparkles where a tile turns shiny", () => {

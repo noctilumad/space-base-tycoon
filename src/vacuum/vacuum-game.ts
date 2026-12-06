@@ -78,8 +78,10 @@ export class VacuumGame {
     const objectsIndex = this.floorView.view.getChildIndex(
       this.floorView.objects,
     )
-    // Shading goes over the floor and mess, under obstacles and robots.
+    // Shading goes over the floor and mess, under obstacles and robots;
+    // no-entry signs go over them.
     this.floorView.view.addChildAt(this.preview.view, objectsIndex)
+    this.floorView.view.addChild(this.preview.marks)
     this.effects = new Effects(random)
     this.camera.world.addChild(this.floorView.view, this.effects.view)
     this.view.addChild(this.stars, this.camera.world)
@@ -152,12 +154,15 @@ export class VacuumGame {
     })
   }
 
-  /** Redraws a tile a robot just worked, with a puff, splash or sparkle. */
+  /** Redraws a tile a robot just worked, with a puff, splash or sparkle, or lifts away what it removed. */
   private showTileWork(cleaner: CleanerKind, { tile, result }: TileEvent) {
     if (result === "none") return
-    this.floorView.refreshTile(tile)
+    const carriedAway = this.floorView.refreshTile(tile)
     const center = tileToWorld(tile.x, tile.y)
-    if (this.floor.isTileDone(tile)) this.effects.sparkle(center)
+    if (result === "removed") {
+      const hasBeam = cleaner.id === "gravLift"
+      for (const sprite of carriedAway) this.effects.lift(sprite, hasBeam)
+    } else if (this.floor.isTileDone(tile)) this.effects.sparkle(center)
     else if (cleaner.id === "mop") this.effects.splash(center)
     else this.effects.puff(center)
     this.updatePreview()

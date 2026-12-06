@@ -53,14 +53,27 @@ describe("FloorView", () => {
     })
   })
 
-  it("drops the sprite of an obstacle that was carried away", () => {
+  it("hands over the sprite of an obstacle that was carried away", () => {
     const floor = parseLevel(LEVEL_1)
     const floorView = new FloorView(floor)
     const boulder = floor.obstacles.find(({ kind }) => kind === "boulder")
     if (boulder) floor.removeObstacle(boulder)
-    floorView.refresh()
-    expect(labelCounts(floorView.view)["vacuum/boulder/1"]).toBeUndefined()
+    const [carriedAway] = floorView.refreshTile({ x: 1, y: 3 })
     expect(floorView.objects.children).toHaveLength(3)
+    expect([carriedAway.label, carriedAway.parent]).toEqual([
+      "vacuum/boulder/1",
+      null,
+    ])
+    expect(floorView.refreshTile({ x: 1, y: 3 })).toEqual([])
+  })
+
+  it("destroys carried-away obstacles when redrawing the whole map", () => {
+    const floor = parseLevel(LEVEL_1)
+    const floorView = new FloorView(floor)
+    const [toy] = floorView.objects.children
+    floor.removeObstacle(floor.obstacles[0])
+    floorView.refresh()
+    expect(toy.destroyed).toBe(true)
   })
 
   it("stands obstacles in front of the tiles they cover", () => {
@@ -68,9 +81,12 @@ describe("FloorView", () => {
     floor.placeObstacle("toy", { x: 2, y: 1 })
     floor.placeObstacle("buggy", { x: 0, y: 1 })
     const { objects } = new FloorView(floor)
-    const [toy] = objects.children
-    expect(objects.children).toHaveLength(1)
+    const [toy, buggy] = objects.children
     expect(toy.position).toMatchObject(tileToWorld(2, 1))
     expect(toy.zIndex).toBe(gridToZIndex(2, 1))
+    // The buggy stands on the corner its four tiles share.
+    expect(buggy.label).toBe("vacuum/buggy/1")
+    expect(buggy.position).toMatchObject(tileToWorld(0.5, 1.5))
+    expect(buggy.zIndex).toBe(gridToZIndex(1, 2))
   })
 })
