@@ -6,10 +6,10 @@
  */
 import { Container, Graphics } from "pixi.js"
 import { Camera } from "../camera"
-import type { Point } from "../iso"
+import { tileToWorld, type Point } from "../iso"
 import type { ArtChoices } from "./art/art-catalog"
 import { CleanerBot, type TileEvent } from "./bot"
-import { CLEANERS, type CleanerId } from "./cleaners"
+import { CLEANERS, type CleanerId, type CleanerKind } from "./cleaners"
 import {
   planDeployment,
   type DeploymentPlan,
@@ -20,6 +20,7 @@ import { Dock } from "./ui/dock"
 import { AreaPreview } from "./view/area-preview"
 import { BotView } from "./view/bot-view"
 import { fitCameraToFloor, type Size } from "./view/camera-fit"
+import { Effects } from "./view/effects"
 import { FloorView } from "./view/floor-view"
 
 /** The game's name, shown in the page title. Rename the game here. */
@@ -53,6 +54,7 @@ export class VacuumGame {
   readonly floorView: FloorView
   readonly preview = new AreaPreview()
   readonly dock: Dock
+  readonly effects: Effects
   /** Robots out on the floor right now, with their views. */
   bots: { bot: CleanerBot; view: BotView }[] = []
   selected: CleanerId = "vacuum"
@@ -78,7 +80,8 @@ export class VacuumGame {
     )
     // Shading goes over the floor and mess, under obstacles and robots.
     this.floorView.view.addChildAt(this.preview.view, objectsIndex)
-    this.camera.world.addChild(this.floorView.view)
+    this.effects = new Effects(random)
+    this.camera.world.addChild(this.floorView.view, this.effects.view)
     this.view.addChild(this.stars, this.camera.world)
     this.dock = new Dock(art, {
       select: (id) => this.select(id),
@@ -114,7 +117,7 @@ export class VacuumGame {
     const cleaner = CLEANERS[this.selected]
     const tiles = this.plan.tiles.map((plan) => plan.tile)
     const bot = new CleanerBot(cleaner, tiles, this.floor, (event) =>
-      this.showTileWork(event),
+      this.showTileWork(cleaner, event),
     )
     const view = new BotView(bot)
     this.floorView.objects.addChild(view.view)
@@ -122,7 +125,7 @@ export class VacuumGame {
     this.updatePreview()
   }
 
-  /** Moves robots on by `dtSeconds`. Call once per frame. */
+  /** Moves robots and effects on by `dtSeconds`. Call once per frame. */
   update(dtSeconds: number): void {
     for (const { bot, view } of this.bots) {
       bot.update(dtSeconds)
@@ -132,6 +135,7 @@ export class VacuumGame {
     for (const { view } of finished) view.view.destroy()
     this.bots = this.bots.filter(({ bot }) => bot.phase !== "done")
     if (finished.length > 0) this.updatePreview()
+    this.effects.update(dtSeconds)
   }
 
   /** Redraws the stars for the new screen size and fits the level to it again. */
@@ -148,10 +152,14 @@ export class VacuumGame {
     })
   }
 
-  /** Redraws a tile a robot just worked. */
-  private showTileWork({ tile, result }: TileEvent) {
+  /** Redraws a tile a robot just worked, with a puff, splash or sparkle. */
+  private showTileWork(cleaner: CleanerKind, { tile, result }: TileEvent) {
     if (result === "none") return
     this.floorView.refreshTile(tile)
+    const center = tileToWorld(tile.x, tile.y)
+    if (this.floor.isTileDone(tile)) this.effects.sparkle(center)
+    else if (cleaner.id === "mop") this.effects.splash(center)
+    else this.effects.puff(center)
     this.updatePreview()
   }
 
