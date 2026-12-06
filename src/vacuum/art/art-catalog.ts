@@ -30,6 +30,13 @@ const ON_TILE = {
   size: { width: 64, height: 48 },
 } as const
 
+/** Robots, anchored at the ground point under them. */
+const ROBOT = {
+  states: ["idle"],
+  anchor: { x: 0.5, y: 48 / 56 },
+  size: { width: 48, height: 56 },
+} as const
+
 export const ART_CATALOG = {
   floor: {
     states: ["scuffed", "shiny"],
@@ -50,6 +57,12 @@ export const ART_CATALOG = {
   /** Three different toys: a ray gun, a three-eyed duck, stacking rings. */
   toy: { states: ["a", "b", "c"], variants: ["classic"], ...ON_TILE },
   boulder: { states: ["1"], variants: ["moon-rock", "red-rock"], ...ON_TILE },
+  vacuum: { variants: ["canister", "dome"], ...ROBOT },
+  shopVac: { variants: ["drum", "treads"], ...ROBOT },
+  mop: { variants: ["bucket-bot", "spin-mop"], ...ROBOT },
+  claw: { variants: ["arcade-claw", "arm-rover"], ...ROBOT },
+  gravLift: { variants: ["saucer", "crane"], ...ROBOT },
+  polisher: { variants: ["floor-buffer", "disc-bot"], ...ROBOT },
 } as const satisfies Record<string, SlotDef>
 
 export type ArtSlot = keyof typeof ART_CATALOG

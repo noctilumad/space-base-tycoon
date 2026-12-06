@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="56" viewBox="0 0 48 56">
+  <!-- boxy suction tank on treads with a wide mouth -->
+  <ellipse cx="24" cy="48" rx="20" ry="5" fill="#000" opacity="0.3"/>
+  <g stroke="#2b1d14" stroke-width="1" stroke-linejoin="round">
+  <rect x="6" y="38" width="38" height="10" rx="5" fill="#3b2a20"/>
+  <circle cx="12" cy="43" r="2.5" fill="#c9d1d6"/><circle cx="25" cy="43" r="2.5" fill="#c9d1d6"/><circle cx="38" cy="43" r="2.5" fill="#c9d1d6"/>
+  <rect x="10" y="22" width="31" height="17" rx="4" fill="#7a8b3a"/>
+  <path d="M2,46 L3,36 L11,32 L11,42 Z" fill="#c9d1d6"/>
+  <rect x="17" y="12" width="17" height="11" rx="4" fill="#e9b23f"/>
+  <path d="M10.5,30 h30" stroke="#f4e4c1" stroke-width="3"/>
+  <circle cx="25.5" cy="17.5" r="2.5" fill="#2f8f8a"/>
+  </g>
+</svg>

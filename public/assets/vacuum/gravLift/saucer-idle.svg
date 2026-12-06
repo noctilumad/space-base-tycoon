@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="56" viewBox="0 0 48 56">
+  <!-- a little UFO lifting with a tractor-beam cone -->
+  <ellipse cx="24" cy="48" rx="15" ry="5" fill="#e9b23f" opacity="0.45"/>
+  <path d="M18,30 L30,30 L39,48 L9,48 Z" fill="#e9b23f" opacity="0.35"/>
+  <g stroke="#2b1d14" stroke-width="1" stroke-linejoin="round">
+  <path d="M14,24 Q14,11 24,11 Q34,11 34,24 Z" fill="#2f8f8a"/>
+  <ellipse cx="24" cy="26" rx="21" ry="6" fill="#c9d1d6"/>
+  <ellipse cx="24" cy="30" rx="8" ry="2" fill="#e9b23f"/>
+  </g>
+  <circle cx="8" cy="27" r="1.5" fill="#e8772e"/><circle cx="14" cy="28.5" r="1.5" fill="#e8772e"/><circle cx="34" cy="28.5" r="1.5" fill="#e8772e"/><circle cx="40" cy="27" r="1.5" fill="#e8772e"/>
+  <path d="M18,20 q1,-5 5,-6" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+</svg>

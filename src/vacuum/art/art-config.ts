@@ -15,4 +15,10 @@ export const ART_CONFIG: ArtChoices = {
   sparkle: "star",
   toy: "classic",
   boulder: "moon-rock",
+  vacuum: "canister",
+  shopVac: "drum",
+  mop: "bucket-bot",
+  claw: "arcade-claw",
+  gravLift: "saucer",
+  polisher: "floor-buffer",
 }

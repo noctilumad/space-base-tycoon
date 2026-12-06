@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="56" viewBox="0 0 48 56">
+  <!-- a rolling claw machine with a glass case -->
+  <ellipse cx="24" cy="48" rx="16" ry="5" fill="#000" opacity="0.3"/>
+  <g stroke="#2b1d14" stroke-width="1" stroke-linejoin="round">
+  <circle cx="13" cy="46" r="2.5" fill="#5a3a26"/><circle cx="35" cy="46" r="2.5" fill="#5a3a26"/>
+  <rect x="9" y="30" width="30" height="16" rx="3" fill="#e9b23f"/>
+  <rect x="13" y="34" width="22" height="8" rx="1" fill="#5a3a26"/>
+  <path d="M15,37 h18 M15,39.5 h12" fill="none" stroke="#7a5236"/>
+  <rect x="11" y="9" width="26" height="22" rx="2" fill="#9fd3cf" fill-opacity="0.55" stroke="#c9d1d6" stroke-width="1.5"/>
+  <rect x="9" y="5" width="30" height="6" rx="2" fill="#e8772e"/>
+  <path d="M24,11 v8 M20,24 Q20,19 24,19 Q28,19 28,24" fill="none" stroke="#c9d1d6" stroke-width="1.5"/>
+  <circle cx="18" cy="28" r="2.5" fill="#e8772e"/><circle cx="29" cy="28" r="2.5" fill="#7a8b3a"/>
+  </g>
+</svg>
