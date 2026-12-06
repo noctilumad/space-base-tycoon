@@ -1,11 +1,13 @@
 /**
  * Space Sweep's game object: holds the level's floor and the player's
  * choices (robot, rotation, the tile they point at) and wires them to the
- * views. `main.ts` only creates the Pixi Application and adds `view` to it.
+ * views. `main.ts` only creates the Pixi Application and adds `view` and
+ * `dock.element` to the page.
  */
 import { Container, Graphics } from "pixi.js"
 import { Camera } from "../camera"
 import type { Point } from "../iso"
+import type { ArtChoices } from "./art/art-catalog"
 import { CLEANERS, type CleanerId } from "./cleaners"
 import {
   applyCleaner,
@@ -15,6 +17,7 @@ import {
   type Rotation,
 } from "./deployment"
 import type { FloorMap } from "./floor"
+import { Dock } from "./ui/dock"
 import { AreaPreview } from "./view/area-preview"
 import { fitCameraToFloor, type Size } from "./view/camera-fit"
 import { FloorView } from "./view/floor-view"
@@ -40,12 +43,16 @@ function makeStarfield(screen: Size, random: () => number): Graphics {
   return stars
 }
 
+/** Shown while nothing is previewed. */
+export const POINT_AT_FLOOR_HINT = "Point at the floor to see where it cleans"
+
 export class VacuumGame {
   /** Add this to the Pixi stage. */
   readonly view = new Container()
   readonly camera = new Camera()
   readonly floorView: FloorView
   readonly preview = new AreaPreview()
+  readonly dock: Dock
   selected: CleanerId = "vacuum"
   rotation: Rotation = 0
   /** The tile the player points at (hover or tap), or null. */
@@ -59,6 +66,7 @@ export class VacuumGame {
   constructor(
     readonly floor: FloorMap,
     screen: Size,
+    art: ArtChoices,
     /** Values in [0, 1), like Math.random. Seed it for repeatable stars. */
     private readonly random: () => number = Math.random,
   ) {
@@ -70,6 +78,11 @@ export class VacuumGame {
     this.floorView.view.addChildAt(this.preview.view, objectsIndex)
     this.camera.world.addChild(this.floorView.view)
     this.view.addChild(this.stars, this.camera.world)
+    this.dock = new Dock(art, {
+      select: (id) => this.select(id),
+      rotate: () => this.rotate(),
+      deploy: () => this.deploy(),
+    })
     this.resize(screen.width, screen.height)
     this.updatePreview()
   }
@@ -113,7 +126,12 @@ export class VacuumGame {
     this.stars.destroy()
     this.stars = makeStarfield(screen, this.random)
     this.view.addChildAt(this.stars, 0)
-    fitCameraToFloor(this.camera, this.floor, screen)
+    // Fit the level into the space above the dock.
+    const dockHeight = this.dock.element.offsetHeight
+    fitCameraToFloor(this.camera, this.floor, {
+      width,
+      height: height - dockHeight,
+    })
   }
 
   private updatePreview(): void {
@@ -122,5 +140,10 @@ export class VacuumGame {
       this.anchor &&
       planDeployment(this.floor, cleaner, this.anchor, this.rotation)
     this.preview.show(this.plan)
+    this.dock.update({
+      selected: this.selected,
+      hint: this.plan ? this.plan.hint : POINT_AT_FLOOR_HINT,
+      canDeploy: this.isPinned && this.plan?.isUseful === true,
+    })
   }
 }

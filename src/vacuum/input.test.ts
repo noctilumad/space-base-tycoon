@@ -1,12 +1,17 @@
 import { describe, expect, it, vi } from "vitest"
 import { tileToWorld } from "../iso"
+import { ART_CONFIG } from "./art/art-config"
 import { DRAG_THRESHOLD, VacuumInput } from "./input"
 import { LEVEL_1 } from "./levels/level-1"
 import { parseLevel } from "./levels/level-format"
 import { VacuumGame } from "./vacuum-game"
 
 function setup() {
-  const game = new VacuumGame(parseLevel(LEVEL_1), { width: 1280, height: 800 })
+  const game = new VacuumGame(
+    parseLevel(LEVEL_1),
+    { width: 1280, height: 800 },
+    ART_CONFIG,
+  )
   const input = new VacuumInput(game)
   /** Screen position of a tile's center. */
   const at = (x: number, y: number) => {
