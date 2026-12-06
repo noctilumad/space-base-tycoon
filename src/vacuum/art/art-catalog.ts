@@ -24,13 +24,45 @@ const FLAT_TILE = {
   size: { width: 64, height: 32 },
 } as const
 
+/** Toys and rocks: the 64×32 diamond plus 16px of headroom, anchored at the tile center. */
+const ON_TILE = {
+  anchor: { x: 0.5, y: 32 / 48 },
+  size: { width: 64, height: 48 },
+} as const
+
+/** Robots, anchored at the ground point under them. */
+const ROBOT = {
+  states: ["idle"],
+  anchor: { x: 0.5, y: 48 / 56 },
+  size: { width: 48, height: 56 },
+} as const
+
 export const ART_CATALOG = {
   floor: {
     states: ["scuffed", "shiny"],
     variants: ["checker-tangerine", "terrazzo-avocado"],
     ...FLAT_TILE,
   },
+  dust: {
+    states: ["1", "2", "3"],
+    variants: ["drift", "clumps"],
+    ...FLAT_TILE,
+  },
+  goo: {
+    states: ["1", "2"],
+    variants: ["slime-green", "jelly-purple"],
+    ...FLAT_TILE,
+  },
   sparkle: { states: ["1"], variants: ["star"], ...FLAT_TILE },
+  /** Three different toys: a ray gun, a three-eyed duck, stacking rings. */
+  toy: { states: ["a", "b", "c"], variants: ["classic"], ...ON_TILE },
+  boulder: { states: ["1"], variants: ["moon-rock", "red-rock"], ...ON_TILE },
+  vacuum: { variants: ["canister", "dome"], ...ROBOT },
+  shopVac: { variants: ["drum", "treads"], ...ROBOT },
+  mop: { variants: ["bucket-bot", "spin-mop"], ...ROBOT },
+  claw: { variants: ["arcade-claw", "arm-rover"], ...ROBOT },
+  gravLift: { variants: ["saucer", "crane"], ...ROBOT },
+  polisher: { variants: ["floor-buffer", "disc-bot"], ...ROBOT },
 } as const satisfies Record<string, SlotDef>
 
 export type ArtSlot = keyof typeof ART_CATALOG

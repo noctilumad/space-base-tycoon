@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="56" viewBox="0 0 48 56">
+  <!-- a mop bucket on wheels with a wringer and a wooden mop -->
+  <ellipse cx="24" cy="48" rx="15" ry="5" fill="#000" opacity="0.3"/>
+  <g stroke="#2b1d14" stroke-width="1" stroke-linejoin="round">
+  <path d="M31,24 L38,3" fill="none" stroke-width="4"/>
+  <path d="M31,24 L38,3" fill="none" stroke="#a9744a" stroke-width="2"/>
+  <circle cx="14" cy="46" r="2.5" fill="#5a3a26"/><circle cx="34" cy="46" r="2.5" fill="#5a3a26"/>
+  <path d="M10,24 L38,24 L35,46 L13,46 Z" fill="#2f8f8a"/>
+  <path d="M11.5,34 h25" stroke="#f4e4c1" stroke-width="3"/>
+  <rect x="8" y="21" width="32" height="4" rx="2" fill="#c9d1d6"/>
+  <rect x="12" y="14" width="12" height="8" rx="2" fill="#c9d1d6"/>
+  <path d="M27,21 l-1,-5 M30,21 l0,-5 M33,21 l1,-5" fill="none" stroke="#f4e4c1" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

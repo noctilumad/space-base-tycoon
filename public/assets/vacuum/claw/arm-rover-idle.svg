@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="56" viewBox="0 0 48 56">
+  <!-- a little rover with a jointed grabber arm -->
+  <ellipse cx="24" cy="48" rx="18" ry="5" fill="#000" opacity="0.3"/>
+  <g stroke="#2b1d14" stroke-width="1" stroke-linejoin="round">
+  <path d="M27,32 L33,17 L42,23" fill="none" stroke-width="5" stroke-linecap="round"/>
+  <path d="M27,32 L33,17 L42,23" fill="none" stroke="#c9d1d6" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="33" cy="17" r="2.5" fill="#e8772e"/>
+  <path d="M40,25 l-2,6 l2,1 M45,25 l2,6 l-2,1" fill="none" stroke-width="2" stroke-linecap="round"/>
+  <rect x="38.5" y="22" width="8" height="4" rx="1.5" fill="#c9d1d6"/>
+  <rect x="6" y="30" width="28" height="12" rx="4" fill="#e9b23f"/>
+  <path d="M6.5,36 h27" stroke="#5a3a26" stroke-width="2"/>
+  <path d="M9,31 Q9,22 16,22 Q23,22 23,31 Z" fill="#c9d1d6"/>
+  <circle cx="16" cy="27" r="2" fill="#2f8f8a"/>
+  <circle cx="11" cy="44" r="4" fill="#5a3a26"/><circle cx="29" cy="44" r="4" fill="#5a3a26"/>
+  <circle cx="11" cy="44" r="1.5" fill="#c9d1d6"/><circle cx="29" cy="44" r="1.5" fill="#c9d1d6"/>
+  </g>
+</svg>

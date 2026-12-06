@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="56" viewBox="0 0 48 56">
+  <!-- a classic floor buffer: round wooden pad, motor, tall handle -->
+  <ellipse cx="24" cy="48" rx="18" ry="5" fill="#000" opacity="0.3"/>
+  <g stroke="#2b1d14" stroke-width="1" stroke-linejoin="round">
+  <path d="M25,34 L38,7" fill="none" stroke-width="4"/>
+  <path d="M25,34 L38,7" fill="none" stroke="#c9d1d6" stroke-width="2"/>
+  <path d="M33,5 L44,9" fill="none" stroke-width="3" stroke-linecap="round"/>
+  <path d="M7,40 v4 a17,5 0 0 0 34,0 v-4 Z" fill="#5a3a26"/>
+  <ellipse cx="24" cy="40" rx="17" ry="5" fill="#c9d1d6"/>
+  <path d="M14,39 Q14,28 24,28 Q34,28 34,39 Z" fill="#f4e4c1"/>
+  <path d="M14.3,35 h19.4" stroke="#5a3a26" stroke-width="2.5"/>
+  </g>
+  <path d="M10,45 q6,2 12,2 M28,46.5 q5,-0.5 9,-2" fill="none" stroke="#7a5236" stroke-linecap="round"/>
+</svg>

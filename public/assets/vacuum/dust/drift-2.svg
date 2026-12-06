@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32" viewBox="0 0 64 32">
+  <!-- a patchy layer -->
+  <path d="M12,16 Q16,11 26,11 Q32,7 42,9 Q52,11 52,16 Q50,21 40,22 Q34,26 24,23 Q14,21 12,16 Z" fill="#a39daa" stroke="#6f6878" stroke-width="1"/>
+  <path d="M20,14 q8,-3 16,-1 q-8,1 -16,1 Z M34,18 q6,-2 12,0 q-6,1 -12,0 Z" fill="#dcd8e2"/>
+  <path d="M17,19 h1 M30,20 h1 M46,15 h1 M28,10 h1" stroke="#6f6878" stroke-width="1" stroke-linecap="round"/>
+</svg>

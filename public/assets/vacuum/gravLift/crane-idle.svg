@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="56" viewBox="0 0 48 56">
+  <!-- a tracked crane with a lifting magnet -->
+  <ellipse cx="24" cy="48" rx="18" ry="5" fill="#000" opacity="0.3"/>
+  <g stroke="#2b1d14" stroke-width="1" stroke-linejoin="round">
+  <path d="M20,30 L40,6" fill="none" stroke-width="5" stroke-linecap="round"/>
+  <path d="M20,30 L40,6" fill="none" stroke="#c9d1d6" stroke-width="3" stroke-linecap="round"/>
+  <path d="M40,6 V26" fill="none"/>
+  <path d="M34,26 h12 v4 a6,3 0 0 1 -12,0 Z" fill="#e8772e"/>
+  <rect x="4" y="40" width="28" height="8" rx="4" fill="#3b2a20"/>
+  <rect x="6" y="25" width="22" height="16" rx="3" fill="#f4e4c1"/>
+  <rect x="9" y="28" width="10" height="6" rx="1" fill="#2f8f8a"/>
+  <path d="M6.5,37.5 h21" stroke="#e8772e" stroke-width="3"/>
+  </g>
+</svg>

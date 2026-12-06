@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="56" viewBox="0 0 48 56">
+  <!-- round robot disc with a tangerine stripe and an antenna -->
+  <ellipse cx="24" cy="48" rx="19" ry="5" fill="#000" opacity="0.3"/>
+  <g stroke="#2b1d14" stroke-width="1" stroke-linejoin="round">
+  <path d="M5,37 v5 a19,7 0 0 0 38,0 v-5 Z" fill="#e8772e"/>
+  <ellipse cx="24" cy="37" rx="19" ry="7" fill="#f4e4c1"/>
+  <path d="M24,30 L28,17" fill="none" stroke-width="1.5"/>
+  <circle cx="28" cy="17" r="2.5" fill="#e9b23f"/>
+  <path d="M15,36 a9,6 0 0 1 18,0 Z" fill="#c9d1d6"/>
+  <rect x="19" y="32" width="10" height="2.5" rx="1.25" fill="#2f8f8a"/>
+  </g>
+</svg>

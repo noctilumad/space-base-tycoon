@@ -10,11 +10,9 @@ afterEach(() => {
 describe("load art", () => {
   it("names one alias per slot state", () => {
     expect(artAlias("floor", "shiny")).toBe("vacuum/floor/shiny")
-    expect(ART_ALIASES).toEqual([
-      "vacuum/floor/scuffed",
-      "vacuum/floor/shiny",
-      "vacuum/sparkle/1",
-    ])
+    expect(ART_ALIASES).toContain("vacuum/dust/3")
+    expect(ART_ALIASES).toContain("vacuum/polisher/idle")
+    expect(new Set(ART_ALIASES).size).toBe(ART_ALIASES.length)
   })
 
   it("registers each alias with the chosen variant as a 2× SVG", async () => {
@@ -30,6 +28,10 @@ describe("load art", () => {
       data: { resolution: 2 },
     })
     expect(load).toHaveBeenCalledWith(ART_ALIASES)
+  })
+
+  it("anchors robots at the ground point under them", () => {
+    expect(makeArtSprite("vacuum", "idle").anchor.y).toBeCloseTo(48 / 56)
   })
 
   it("makes sprites anchored at their ground point", () => {
