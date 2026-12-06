@@ -5,6 +5,7 @@ import { DROP_SECONDS } from "./bot"
 import { ART_CONFIG } from "./art/art-config"
 import { LEVEL_1 } from "./levels/level-1"
 import { parseLevel } from "./levels/level-format"
+import { cues } from "./sound-cues"
 import { POINT_AT_FLOOR_HINT, VacuumGame } from "./vacuum-game"
 
 function newGame() {
@@ -182,5 +183,22 @@ describe("VacuumGame", () => {
     expect(sparkle).toHaveBeenCalledWith(tileToWorld(5, 3))
     game.update(1)
     expect(splash).toHaveBeenCalledWith(tileToWorld(6, 2))
+  })
+})
+
+describe("VacuumGame sounds", () => {
+  it("cues the drop, each worked tile, the beam-up and a deploy that can't help", () => {
+    const play = vi.spyOn(cues, "play").mockImplementation(() => {})
+    const game = newGame()
+    game.select("gravLift")
+    game.pointAt({ x: 4, y: 1 }, false)
+    game.deploy()
+    game.select("claw")
+    game.pointAt({ x: 1, y: 1 }, false)
+    game.deploy()
+    game.update(DROP_SECONDS + 0.01)
+    game.update(10)
+    expect(play.mock.calls.flat()).toEqual(["nope", "drop", "remove", "beamUp"])
+    play.mockRestore()
   })
 })

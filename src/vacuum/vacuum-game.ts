@@ -16,6 +16,7 @@ import {
   type Rotation,
 } from "./deployment"
 import type { FloorMap } from "./floor"
+import { cues, tileWorkCue } from "./sound-cues"
 import { Dock } from "./ui/dock"
 import { AreaPreview } from "./view/area-preview"
 import { BotView } from "./view/bot-view"
@@ -138,12 +139,20 @@ export class VacuumGame {
 
   /** Sends the selected robot down to the previewed area, when it would help and one is free. */
   deploy(): void {
-    if (!this.plan?.isUseful || this.isAllOut(this.selected)) return
+    if (!this.plan?.isUseful || this.isAllOut(this.selected)) {
+      if (this.plan) cues.play("nope")
+      return
+    }
     const cleaner = CLEANERS[this.selected]
     const tiles = this.plan.tiles.map((plan) => plan.tile)
-    const bot = new CleanerBot(cleaner, tiles, this.floor, (event) =>
-      this.showTileWork(cleaner, event),
+    const bot = new CleanerBot(
+      cleaner,
+      tiles,
+      this.floor,
+      (event) => this.showTileWork(cleaner, event),
+      (phase) => phase === "leaving" && cues.play("beamUp"),
     )
+    cues.play("drop")
     const view = new BotView(bot)
     this.floorView.objects.addChild(view.view)
     this.bots.push({ bot, view })
@@ -196,6 +205,7 @@ export class VacuumGame {
   /** Redraws a tile a robot just worked, with a puff, splash or sparkle, or lifts away what it removed. */
   private showTileWork(cleaner: CleanerKind, { tile, result }: TileEvent) {
     if (result === "none") return
+    cues.play(tileWorkCue(cleaner.id, result, this.floor.isTileDone(tile)))
     const carriedAway = this.floorView.refreshTile(tile)
     const center = tileToWorld(tile.x, tile.y)
     if (result === "removed") {

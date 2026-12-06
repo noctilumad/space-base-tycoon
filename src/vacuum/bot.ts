@@ -40,6 +40,8 @@ export class CleanerBot {
     tiles: Point[],
     private readonly floor: FloorMap,
     private readonly onTile: (event: TileEvent) => void,
+    /** Called when the robot moves on to a new phase (not for the first, dropping). */
+    private readonly onPhase: (phase: BotPhase) => void = () => {},
   ) {
     this.path = sweepOrder(tiles)
     this.position = tileCenter(this.path[0].x, this.path[0].y)
@@ -89,5 +91,6 @@ export class CleanerBot {
   private startPhase(phase: BotPhase): void {
     this.phase = phase
     this.phaseTime = 0
+    this.onPhase(phase)
   }
 }
