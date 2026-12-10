@@ -83,6 +83,8 @@ export class Campaign {
     this.updateHud()
     const isPlaying = !this.celebration && !this.dialog
     if (isPlaying && this.session.isWon(this.game.bots.length)) {
+      // Clear the last robot's area preview so the shine shows the whole floor.
+      this.game.pointAt(null, false)
       this.celebration = new Celebration(this.game.floor, this.game.effects)
     }
     this.celebration?.update(dtSeconds)

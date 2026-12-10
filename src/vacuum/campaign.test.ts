@@ -79,6 +79,7 @@ describe("Campaign", () => {
     const campaign = newCampaign()
     // 9 as the robot polishes each tile, 9 more in the wave.
     expect(polishAndWin(campaign)).toBe(18)
+    expect(campaign.game.anchor).toBeNull()
     expect(dialog()?.textContent).toContain("Spick & Span!")
     expect(document.activeElement).toBe(buttonNamed("Next level"))
     const best = campaign.hud.element.querySelector('[role="img"]')
