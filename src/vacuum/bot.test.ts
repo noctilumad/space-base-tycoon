@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest"
-import { CleanerBot, DROP_SECONDS, LEAVE_SECONDS, type TileEvent } from "./bot"
+import {
+  CleanerBot,
+  DROP_SECONDS,
+  LEAVE_SECONDS,
+  type BotPhase,
+  type TileEvent,
+} from "./bot"
 import { CLEANERS } from "./cleaners"
 import { FloorMap } from "./floor"
 
@@ -17,10 +23,15 @@ function deployVacuum() {
     { x: 0, y: 1 },
     { x: 1, y: 1 },
   ]
-  const bot = new CleanerBot(CLEANERS.vacuum, tiles, floor, (event) =>
-    events.push(event),
+  const phases: BotPhase[] = []
+  const bot = new CleanerBot(
+    CLEANERS.vacuum,
+    tiles,
+    floor,
+    (event) => events.push(event),
+    (phase) => phases.push(phase),
   )
-  return { bot, floor, events }
+  return { bot, floor, events, phases }
 }
 
 describe("CleanerBot", () => {
@@ -53,7 +64,7 @@ describe("CleanerBot", () => {
   })
 
   it("beams up after the last tile and is done", () => {
-    const { bot, events } = deployVacuum()
+    const { bot, events, phases } = deployVacuum()
     bot.update(DROP_SECONDS + 0.8)
     expect(bot.phase).toBe("leaving")
     expect(events).toHaveLength(4)
@@ -61,5 +72,6 @@ describe("CleanerBot", () => {
     expect(bot.phase).toBe("done")
     bot.update(1)
     expect(bot.phase).toBe("done")
+    expect(phases).toEqual(["sweeping", "leaving", "done"])
   })
 })

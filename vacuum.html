@@ -132,7 +132,8 @@
         color: #e9b23f;
         letter-spacing: 2px;
       }
-      .hud-restart {
+      .hud-restart,
+      .hud-mute {
         margin-left: auto;
         min-height: 40px;
         padding: 0 14px;
@@ -142,6 +143,12 @@
         color: inherit;
         font: inherit;
         cursor: pointer;
+      }
+      .hud-restart + .hud-mute {
+        margin-left: 0;
+      }
+      .hud-best:empty {
+        display: none;
       }
       .win-dialog {
         position: fixed;
