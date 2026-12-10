@@ -3,7 +3,7 @@ import { gridToWorld } from "../../iso"
 import { CleanerBot, DROP_SECONDS } from "../bot"
 import { CLEANERS } from "../cleaners"
 import { FloorMap } from "../floor"
-import { BotView, DROP_HEIGHT, dropHeight } from "./bot-view"
+import { BOT_SCALE, BotView, DROP_HEIGHT, dropHeight } from "./bot-view"
 
 function deploy() {
   const tiles = [
@@ -33,6 +33,7 @@ describe("BotView", () => {
     expect(sprite.y).toBe(-DROP_HEIGHT)
     expect(shadow.scale.x).toBeCloseTo(0.3)
     expect(botView.view.position).toMatchObject(gridToWorld(0.5, 0.5))
+    expect(botView.view.scale.x).toBe(BOT_SCALE)
   })
 
   it("follows the robot and faces the way it drives", () => {

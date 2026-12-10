@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { Camera } from "../../camera"
-import { gridToWorld } from "../../iso"
+import { gridToWorld, TILE_WIDTH } from "../../iso"
 import { fitCameraToFloor } from "./camera-fit"
 
 /** Screen positions of the level's four outer corners: top, right, bottom, left. */
@@ -14,11 +14,9 @@ function cornersOnScreen(camera: Camera, width: number, height: number) {
 }
 
 describe("fitCameraToFloor", () => {
-  it.each([
-    { name: "desktop", width: 1280, height: 800 },
-    { name: "phone", width: 390, height: 844 },
-  ])("fits and centers a 9×6 level on a $name screen", (screen) => {
+  it("fits and centers a 9×6 level on a desktop screen", () => {
     const camera = new Camera()
+    const screen = { width: 1280, height: 600 }
     fitCameraToFloor(camera, { width: 9, height: 6 }, screen)
     const [top, right, bottom, left] = cornersOnScreen(camera, 9, 6)
     expect(left.x).toBeGreaterThanOrEqual(0)
@@ -26,8 +24,32 @@ describe("fitCameraToFloor", () => {
     expect(top.y).toBeGreaterThan(0)
     expect(bottom.y).toBeLessThanOrEqual(screen.height)
     expect((left.x + right.x) / 2).toBeCloseTo(screen.width / 2)
-    expect(right.x - left.x).toBeGreaterThan(screen.width * 0.6)
+    expect(bottom.y - top.y).toBeGreaterThan(screen.height * 0.75)
   })
+
+  it.each([
+    { width: 9, height: 6 },
+    { width: 9, height: 9 },
+  ])(
+    "lets a $width×$height level hang a little off a portrait phone for bigger tiles",
+    (level) => {
+      const camera = new Camera()
+      const screen = { width: 390, height: 700 }
+      const zoom = fitCameraToFloor(camera, level, screen)
+      const [top, right, bottom, left] = cornersOnScreen(
+        camera,
+        level.width,
+        level.height,
+      )
+      expect(zoom).toBe(camera.zoom)
+      expect(TILE_WIDTH * zoom).toBeGreaterThanOrEqual(48)
+      expect(right.x - left.x).toBeGreaterThan(screen.width)
+      expect(left.x).toBeGreaterThan(-screen.width * 0.15)
+      expect((left.x + right.x) / 2).toBeCloseTo(screen.width / 2)
+      expect(top.y).toBeGreaterThan(0)
+      expect(bottom.y).toBeLessThanOrEqual(screen.height)
+    },
+  )
 
   it("doesn't blow a small level up past 2×", () => {
     const camera = new Camera()

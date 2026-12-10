@@ -1,10 +1,26 @@
 import { describe, expect, it, vi } from "vitest"
 import { tileToWorld } from "../iso"
 import { ART_CONFIG } from "./art/art-config"
-import { DRAG_THRESHOLD, VacuumInput } from "./input"
+import {
+  DRAG_THRESHOLD,
+  MAX_ZOOM,
+  MIN_ZOOM_SHARE,
+  VacuumInput,
+  type PointerInput,
+} from "./input"
 import { LEVEL_1 } from "./levels/level-1"
 import { parseLevel } from "./levels/level-format"
 import { VacuumGame } from "./vacuum-game"
+
+/** A pointer event's fields for pointer `pointerId` at screen (clientX, clientY). */
+function pointer(
+  pointerId: number,
+  clientX: number,
+  clientY: number,
+  pointerType = "touch",
+): PointerInput {
+  return { pointerId, clientX, clientY, pointerType }
+}
 
 function setup() {
   const game = new VacuumGame(
@@ -20,8 +36,8 @@ function setup() {
   }
   const tap = (x: number, y: number, pointerType: string) => {
     const p = at(x, y)
-    input.pointerDown(p.x, p.y)
-    input.pointerUp(p.x, p.y, pointerType)
+    input.pointerDown(pointer(1, p.x, p.y))
+    input.pointerUp(pointer(1, p.x, p.y, pointerType))
   }
   return { game, input, at, tap }
 }
@@ -29,7 +45,7 @@ function setup() {
 describe("VacuumInput", () => {
   it("previews on mouse hover and deploys on click", () => {
     const { game, input, at, tap } = setup()
-    input.pointerMove(at(4, 1).x, at(4, 1).y, "mouse")
+    input.pointerMove(pointer(1, at(4, 1).x, at(4, 1).y, "mouse"))
     expect(game.anchor).toEqual({ x: 4, y: 1 })
     tap(4, 1, "mouse")
     game.update(10)
@@ -38,7 +54,7 @@ describe("VacuumInput", () => {
 
   it("pins a preview on the first tap and deploys on a second tap there", () => {
     const { game, input, at, tap } = setup()
-    input.pointerMove(at(4, 1).x, at(4, 1).y, "touch")
+    input.pointerMove(pointer(1, at(4, 1).x, at(4, 1).y))
     expect(game.anchor).toBeNull()
     tap(4, 1, "touch")
     tap(5, 1, "touch")
@@ -53,14 +69,53 @@ describe("VacuumInput", () => {
     const { game, input, at } = setup()
     const start = at(4, 1)
     const before = game.camera.world.x
-    input.pointerDown(start.x, start.y)
-    input.pointerMove(start.x + DRAG_THRESHOLD + 1, start.y, "mouse")
-    input.pointerMove(start.x + 40, start.y, "mouse")
-    input.pointerUp(start.x + 40, start.y, "mouse")
-    input.pointerUp(start.x + 40, start.y, "mouse")
+    input.pointerDown(pointer(1, start.x, start.y))
+    input.pointerMove(pointer(1, start.x + DRAG_THRESHOLD, start.y, "mouse"))
+    expect(game.camera.world.x).toBe(before)
+    input.pointerMove(
+      pointer(1, start.x + DRAG_THRESHOLD + 1, start.y, "mouse"),
+    )
+    input.pointerMove(pointer(1, start.x + 40, start.y, "mouse"))
+    input.pointerUp(pointer(1, start.x + 40, start.y, "mouse"))
+    input.pointerUp(pointer(1, start.x + 40, start.y, "mouse"))
     game.update(10)
     expect(game.camera.world.x).toBe(before + 40)
     expect(game.floor.topLayer({ x: 4, y: 1 })?.passes).toBe(3)
+  })
+
+  it("pinches to zoom around the fingers, without moving the pinned preview", () => {
+    const { game, input, at, tap } = setup()
+    tap(4, 1, "touch")
+    const center = at(4, 1)
+    const zoom = game.camera.zoom
+    input.pointerDown(pointer(1, center.x - 50, center.y))
+    input.pointerDown(pointer(2, center.x + 50, center.y))
+    input.pointerMove(pointer(2, center.x + 75, center.y))
+    // The fingers spread from 100 to 125 px apart, so the map zooms in
+    // 1.25× and the tile between them stays between them.
+    expect(game.camera.zoom).toBeCloseTo(zoom * 1.25)
+    const between = game.camera.screenToWorld(center.x + 12.5, center.y)
+    expect(between.x).toBeCloseTo(tileToWorld(4, 1).x)
+    expect(between.y).toBeCloseTo(tileToWorld(4, 1).y)
+    input.pointerUp(pointer(1, center.x - 50, center.y))
+    input.pointerMove(pointer(2, center.x + 160, center.y))
+    input.pointerUp(pointer(2, center.x + 160, center.y))
+    expect([game.anchor, game.isPinned]).toEqual([{ x: 4, y: 1 }, true])
+    expect(game.bots).toEqual([])
+  })
+
+  it("keeps pinch and wheel zoom between a bit below the fitted zoom and 3×", () => {
+    const { game, input } = setup()
+    input.wheel(-5_000, 640, 400)
+    expect(game.camera.zoom).toBe(MAX_ZOOM)
+    input.wheel(5_000, 640, 400)
+    expect(game.camera.zoom).toBeCloseTo(game.fitZoom * MIN_ZOOM_SHARE)
+    input.pointerDown(pointer(1, 600, 400))
+    input.pointerDown(pointer(2, 600, 400))
+    input.pointerDown(pointer(3, 700, 400))
+    input.pointerMove(pointer(3, 720, 400))
+    input.pointerMove(pointer(2, 600, 400))
+    expect(game.camera.zoom).toBeCloseTo(game.fitZoom * MIN_ZOOM_SHARE)
   })
 
   it("picks robots with 1-6, rotates with R and clears with Escape", () => {
@@ -81,21 +136,30 @@ describe("VacuumInput", () => {
     canvas.setPointerCapture = vi.fn()
     input.bind(canvas)
     const p = at(4, 1)
-    const pointer = (type: string) =>
+    const dispatch = (type: string, pointerId = 1, dx = 0) =>
       canvas.dispatchEvent(
-        Object.assign(new MouseEvent(type, { clientX: p.x, clientY: p.y }), {
-          pointerType: "touch",
-          pointerId: 1,
-        }),
+        Object.assign(
+          new MouseEvent(type, { clientX: p.x + dx, clientY: p.y }),
+          { pointerType: "touch", pointerId },
+        ),
       )
-    pointer("pointerdown")
-    pointer("pointermove")
-    pointer("pointerup")
+    dispatch("pointerdown")
+    dispatch("pointermove")
+    dispatch("pointerup")
     expect(game.isPinned).toBe(true)
-    pointer("pointerdown")
-    pointer("pointercancel")
-    pointer("pointerup")
+    dispatch("pointerdown")
+    dispatch("pointercancel")
+    dispatch("pointerup")
     expect(game.isPinned).toBe(true)
+
+    const zoom = game.camera.zoom
+    dispatch("pointerdown", 1, -20)
+    dispatch("pointerdown", 2, 20)
+    dispatch("pointermove", 2, 30)
+    expect(game.camera.zoom).toBeCloseTo(zoom * 1.25)
+    canvas.dispatchEvent(new WheelEvent("wheel", { deltaY: 100 }))
+    expect(game.camera.zoom).toBeLessThan(zoom * 1.25)
+
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "6" }))
     expect(game.selected).toBe("polisher")
   })
