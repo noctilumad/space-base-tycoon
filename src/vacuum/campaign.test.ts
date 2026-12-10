@@ -3,6 +3,7 @@ import { ART_CONFIG } from "./art/art-config"
 import { BestStars } from "./best-stars"
 import { Campaign } from "./campaign"
 import type { LevelDefinition } from "./levels/level-format"
+import { cues } from "./sound-cues"
 
 /** A 3×3 room of scuffed floor: one Space Buffer in the middle cleans it all. */
 function tinyLevel(id: string, name: string): LevelDefinition {
@@ -77,8 +78,11 @@ describe("Campaign", () => {
 
   it("rolls the shine over the floor, then shows the win dialog", () => {
     const campaign = newCampaign()
+    const play = vi.spyOn(cues, "play").mockImplementation(() => {})
     // 9 as the robot polishes each tile, 9 more in the wave.
     expect(polishAndWin(campaign)).toBe(18)
+    expect(play).toHaveBeenLastCalledWith("win")
+    play.mockRestore()
     expect(campaign.game.anchor).toBeNull()
     expect(dialog()?.textContent).toContain("Spick & Span!")
     expect(document.activeElement).toBe(buttonNamed("Next level"))

@@ -35,3 +35,7 @@ export const BEAM_UP: Sound = [.35,,320,.08,.25,.3,1,,4,,,,.1,,,,,.6,,.3]
 /** A deploy that wouldn't help: a gentle two-note "uh-uh". */
 // prettier-ignore
 export const NOPE: Sound = [.25,,260,,.06,.1,1,,,,-60,.07]
+
+/** The floor is spick and span: a bright "ta-da" that hops up in pitch twice, with an echo. */
+// prettier-ignore
+export const SPICK_AND_SPAN: Sound = [.5,,523,.02,.25,.4,0,,,,262,.08,.16,,,,.1,.7]

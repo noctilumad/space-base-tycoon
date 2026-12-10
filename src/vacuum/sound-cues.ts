@@ -13,11 +13,12 @@ import {
   NOPE,
   OBSTACLE_POP,
   SHINE_CHIME,
+  SPICK_AND_SPAN,
   VACUUM_PFFT,
 } from "./sounds"
 
 export type Cue =
-  "drop" | "vacuum" | "squish" | "remove" | "shine" | "beamUp" | "nope"
+  "drop" | "vacuum" | "squish" | "remove" | "shine" | "beamUp" | "nope" | "win"
 
 /**
  * Each cue's sound, and the shortest time in ms between two plays of it.
@@ -32,6 +33,7 @@ const CUES: Record<Cue, { sound: Sound; minGapMs: number }> = {
   shine: { sound: SHINE_CHIME, minGapMs: 150 },
   beamUp: { sound: BEAM_UP, minGapMs: 100 },
   nope: { sound: NOPE, minGapMs: 100 },
+  win: { sound: SPICK_AND_SPAN, minGapMs: 100 },
 }
 
 /** The cue for a tile a robot just worked. */

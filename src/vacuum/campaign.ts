@@ -9,6 +9,7 @@ import type { ArtChoices } from "./art/art-catalog"
 import { BestStars } from "./best-stars"
 import { parseLevel, type LevelDefinition } from "./levels/level-format"
 import { Session, type StarCount } from "./session"
+import { cues } from "./sound-cues"
 import { Hud } from "./ui/hud"
 import { WinDialog } from "./ui/win-dialog"
 import { GAME_TITLE, VacuumGame } from "./vacuum-game"
@@ -85,6 +86,7 @@ export class Campaign {
     if (isPlaying && this.session.isWon(this.game.bots.length)) {
       // Clear the last robot's area preview so the shine shows the whole floor.
       this.game.pointAt(null, false)
+      cues.play("win")
       this.celebration = new Celebration(this.game.floor, this.game.effects)
     }
     this.celebration?.update(dtSeconds)
