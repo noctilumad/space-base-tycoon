@@ -4,6 +4,7 @@ import { Application } from "pixi.js"
 import { resolveArtChoices } from "./art/art-choices"
 import { ART_CONFIG } from "./art/art-config"
 import { loadArt } from "./art/load-art"
+import { BestStars } from "./best-stars"
 import { Campaign } from "./campaign"
 import { VacuumInput } from "./input"
 import { LEVELS } from "./levels/level-list"
@@ -30,6 +31,7 @@ import { BACKGROUND_COLOR } from "./vacuum-game"
     screen: app.screen,
     art,
     page: document.body,
+    bestStars: new BestStars(),
   })
   const { game } = campaign
   app.stage.addChild(game.view)
